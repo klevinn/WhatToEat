@@ -17,13 +17,13 @@ import {
 } from "./normalise.service";
 
 import { removeDuplicateRestaurants } from "./remove-duplicate.service";
-
 import { addRestaurantDistances } from "./distance.service";
-
 import { filterAndSortRestaurants } from "./filter.service";
 
 const osmProvider = new OsmProvider();
 const oneMapProvider = new OneMapProvider();
+
+const RESULT_LIMIT = 50;
 
 export class DiscoverProviderError extends Error {
   constructor(message: string) {
@@ -32,9 +32,6 @@ export class DiscoverProviderError extends Error {
   }
 }
 
-/**
- * Generates a deterministic application-level restaurant ID.
- */
 function generateRestaurantId(restaurant: NormalizedRestaurant): string {
   const name = restaurant.name
     .toLowerCase()
@@ -51,9 +48,6 @@ function generateRestaurantId(restaurant: NormalizedRestaurant): string {
   ].join(":");
 }
 
-/**
- * Converts normalised records into the public API response format.
- */
 function buildRestaurantResponse(
   restaurants: ReturnType<typeof addRestaurantDistances>,
 ): Restaurant[] {
@@ -71,9 +65,6 @@ function buildRestaurantResponse(
   }));
 }
 
-/**
- * Discovers nearby food places using OSM and OneMap.
- */
 export async function discoverNearby(request: DiscoverRequest) {
   const categories: FoodCategory[] = request.filters?.categories ?? [
     ...FOOD_CATEGORIES,
@@ -115,7 +106,24 @@ export async function discoverNearby(request: DiscoverRequest) {
         : "unavailable",
   };
 
-  // Both providers failed: there is no reliable search result.
+  if (osmResult.status === "rejected") {
+    const error =
+      osmResult.reason instanceof Error
+        ? osmResult.reason.message
+        : "Unknown OSM error";
+
+    console.error("OSM provider failed:", error);
+  }
+
+  if (oneMapResult.status === "rejected") {
+    const error =
+      oneMapResult.reason instanceof Error
+        ? oneMapResult.reason.message
+        : "Unknown OneMap error";
+
+    console.error("OneMap provider failed:", error);
+  }
+
   if (
     providerStatuses.osm === "unavailable" &&
     providerStatuses.onemap === "unavailable"
@@ -125,29 +133,28 @@ export async function discoverNearby(request: DiscoverRequest) {
     );
   }
 
-  const normalizedRestaurants: NormalizedRestaurant[] = [];
+  const osmRawRecords =
+    osmResult.status === "fulfilled" ? (osmResult.value ?? []) : [];
 
-  if (osmResult.status === "fulfilled" && osmResult.value !== null) {
-    normalizedRestaurants.push(
-      ...osmResult.value
-        .map(normalizeOsmElement)
-        .filter(
-          (restaurant): restaurant is NormalizedRestaurant =>
-            restaurant !== null,
-        ),
-    );
-  }
+  const oneMapRawRecords =
+    oneMapResult.status === "fulfilled" ? (oneMapResult.value ?? []) : [];
 
-  if (oneMapResult.status === "fulfilled" && oneMapResult.value !== null) {
-    normalizedRestaurants.push(
-      ...oneMapResult.value
-        .map(normalizeOneMapRecord)
-        .filter(
-          (restaurant): restaurant is NormalizedRestaurant =>
-            restaurant !== null,
-        ),
+  const osmNormalized = osmRawRecords
+    .map(normalizeOsmElement)
+    .filter(
+      (restaurant): restaurant is NormalizedRestaurant => restaurant !== null,
     );
-  }
+
+  const oneMapNormalized = oneMapRawRecords
+    .map(normalizeOneMapRecord)
+    .filter(
+      (restaurant): restaurant is NormalizedRestaurant => restaurant !== null,
+    );
+
+  const normalizedRestaurants: NormalizedRestaurant[] = [
+    ...osmNormalized,
+    ...oneMapNormalized,
+  ];
 
   const uniqueRestaurants = removeDuplicateRestaurants(normalizedRestaurants);
 
@@ -161,7 +168,7 @@ export async function discoverNearby(request: DiscoverRequest) {
     {
       radius: request.radius,
       categories,
-      limit: 50,
+      limit: RESULT_LIMIT,
     },
   );
 

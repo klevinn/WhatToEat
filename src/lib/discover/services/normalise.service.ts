@@ -10,6 +10,34 @@ const OSM_CATEGORY_MAP: Record<string, FoodCategory> = {
   food_court: "food_court",
 };
 
+const ELIGIBLE_ONEMAP_STATUSES = new Set([
+  "Existing",
+  "Existing (new)",
+  "Existing (replacement)",
+  "Interim Centre",
+]);
+
+export type OsmRejectionReason =
+  | "missing_name"
+  | "missing_amenity"
+  | "unsupported_category"
+  | "invalid_coordinates";
+
+export interface OsmNormalizationResult {
+  restaurant: NormalizedRestaurant | null;
+  rejectionReason: OsmRejectionReason | null;
+}
+
+export type OneMapRejectionReason =
+  | "invalid_status"
+  | "missing_name"
+  | "invalid_coordinates";
+
+export interface OneMapNormalizationResult {
+  restaurant: NormalizedRestaurant | null;
+  rejectionReason: OneMapRejectionReason | null;
+}
+
 function parseOsmCoordinates(element: OsmElement) {
   const latitude = element.lat ?? element.center?.lat;
   const longitude = element.lon ?? element.center?.lon;
@@ -18,7 +46,11 @@ function parseOsmCoordinates(element: OsmElement) {
     typeof latitude !== "number" ||
     typeof longitude !== "number" ||
     !Number.isFinite(latitude) ||
-    !Number.isFinite(longitude)
+    !Number.isFinite(longitude) ||
+    latitude < -90 ||
+    latitude > 90 ||
+    longitude < -180 ||
+    longitude > 180
   ) {
     return null;
   }
@@ -46,42 +78,67 @@ function parseOsmCuisine(tags: Record<string, string>): string[] {
     : [];
 }
 
-export function normalizeOsmElement(
+export function normalizeOsmElementWithDiagnostics(
   element: OsmElement,
-): NormalizedRestaurant | null {
+): OsmNormalizationResult {
   const tags = element.tags;
 
-  if (!tags?.name || !tags.amenity) {
-    return null;
+  if (typeof tags?.name !== "string" || !tags.name.trim()) {
+    return {
+      restaurant: null,
+      rejectionReason: "missing_name",
+    };
+  }
+
+  if (typeof tags.amenity !== "string" || !tags.amenity.trim()) {
+    return {
+      restaurant: null,
+      rejectionReason: "missing_amenity",
+    };
   }
 
   const category = OSM_CATEGORY_MAP[tags.amenity];
 
   if (!category) {
-    return null;
+    return {
+      restaurant: null,
+      rejectionReason: "unsupported_category",
+    };
   }
 
   const location = parseOsmCoordinates(element);
 
   if (!location) {
-    return null;
+    return {
+      restaurant: null,
+      rejectionReason: "invalid_coordinates",
+    };
   }
 
   return {
-    name: tags.name.trim(),
-    category,
-    location,
-    cuisine: parseOsmCuisine(tags),
-    address: getOsmAddress(tags),
-    openingHours: tags.opening_hours ?? null,
-    website: tags.website ?? tags["contact:website"] ?? null,
-    sources: [
-      {
-        provider: "osm",
-        id: `${element.type}/${element.id}`,
-      },
-    ],
+    restaurant: {
+      name: tags.name.trim(),
+      category,
+      location,
+      cuisine: parseOsmCuisine(tags),
+      address: getOsmAddress(tags),
+      openingHours: tags.opening_hours ?? null,
+      website: tags.website ?? tags["contact:website"] ?? null,
+      sources: [
+        {
+          provider: "osm",
+          id: `${element.type}/${element.id}`,
+        },
+      ],
+    },
+    rejectionReason: null,
   };
+}
+
+export function normalizeOsmElement(
+  element: OsmElement,
+): NormalizedRestaurant | null {
+  return normalizeOsmElementWithDiagnostics(element).restaurant;
 }
 
 function parseOneMapCoordinates(
@@ -114,19 +171,35 @@ function parseOneMapCoordinates(
   return { latitude, longitude };
 }
 
-export function normalizeOneMapRecord(
+export function normalizeOneMapRecordWithDiagnostics(
   record: OneMapRecord,
-): NormalizedRestaurant | null {
-  // Only include currently existing hawker centres.
-  if (record.STATUS !== "Existing") {
-    return null;
+): OneMapNormalizationResult {
+  if (
+    typeof record.STATUS !== "string" ||
+    !ELIGIBLE_ONEMAP_STATUSES.has(record.STATUS)
+  ) {
+    return {
+      restaurant: null,
+      rejectionReason: "invalid_status",
+    };
   }
 
   const name = record.NAME;
+
+  if (typeof name !== "string" || !name.trim()) {
+    return {
+      restaurant: null,
+      rejectionReason: "missing_name",
+    };
+  }
+
   const location = parseOneMapCoordinates(record.LatLng);
 
-  if (typeof name !== "string" || !name.trim() || !location) {
-    return null;
+  if (!location) {
+    return {
+      restaurant: null,
+      rejectionReason: "invalid_coordinates",
+    };
   }
 
   const address =
@@ -135,18 +208,27 @@ export function normalizeOneMapRecord(
       : null;
 
   return {
-    name: name.trim(),
-    category: "hawker_centre",
-    location,
-    cuisine: [],
-    address,
-    openingHours: null,
-    website: null,
-    sources: [
-      {
-        provider: "onemap",
-        id: name.trim(),
-      },
-    ],
+    restaurant: {
+      name: name.trim(),
+      category: "hawker_centre",
+      location,
+      cuisine: [],
+      address,
+      openingHours: null,
+      website: null,
+      sources: [
+        {
+          provider: "onemap",
+          id: name.trim(),
+        },
+      ],
+    },
+    rejectionReason: null,
   };
+}
+
+export function normalizeOneMapRecord(
+  record: OneMapRecord,
+): NormalizedRestaurant | null {
+  return normalizeOneMapRecordWithDiagnostics(record).restaurant;
 }
