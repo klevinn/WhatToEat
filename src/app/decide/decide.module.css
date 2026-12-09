@@ -1,0 +1,1100 @@
+/* =========================================
+   PAGE FOUNDATION
+========================================= */
+
+.page {
+    min-height: 85vh;
+    padding: 100px 7vw 120px;
+    color: var(--ink);
+    background: var(--paper);
+}
+
+.container {
+    width: 100%;
+    max-width: 1100px;
+    margin: 0 auto;
+}
+
+.intro {
+    max-width: 680px;
+    margin-bottom: 64px;
+}
+
+.eyebrow {
+    margin: 0 0 18px;
+    color: var(--rust);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+}
+
+.heading {
+    margin: 0;
+    font-family: var(--font-display), serif;
+    font-size: clamp(52px, 7vw, 88px);
+    font-weight: 400;
+    line-height: 0.98;
+    letter-spacing: -0.045em;
+}
+
+.description {
+    max-width: 440px;
+    margin: 24px 0 0;
+    color: var(--body-ink);
+    font-size: 15px;
+    line-height: 1.8;
+}
+
+.content {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(300px, 0.85fr);
+    gap: 72px;
+    align-items: start;
+    animation: fadeUp 900ms 120ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+.section {
+    min-width: 0;
+}
+
+.sectionHeading {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 20px;
+}
+
+.sectionTitle {
+    margin: 0;
+    font-family: var(--font-display), serif;
+    font-size: 27px;
+    font-weight: 500;
+}
+
+.sectionHint {
+    color: var(--body-ink);
+    font-size: 12px;
+}
+
+/* =========================================
+   SETUP — OPTION INPUT
+========================================= */
+
+.optionForm {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 24px;
+}
+
+.optionInput {
+    width: 100%;
+    min-width: 0;
+    padding: 15px 17px;
+    border: 1px solid var(--line);
+    border-radius: 2px;
+    outline: none;
+    color: var(--ink);
+    background: rgba(255, 255, 255, 0.22);
+    font: inherit;
+    font-size: 14px;
+    transition: border-color 220ms ease, background 220ms ease;
+}
+
+.optionInput::placeholder {
+    color: rgba(67, 40, 42, 0.48);
+}
+
+.optionInput:focus {
+    border-color: var(--rust);
+    background: rgba(255, 255, 255, 0.4);
+}
+
+.addButton {
+    flex-shrink: 0;
+    padding: 0 22px;
+    border: 1px solid var(--ink);
+    border-radius: 2px;
+    color: var(--paper);
+    background: var(--ink);
+    font: inherit;
+    font-size: 13px;
+    cursor: pointer;
+    transition:
+        background 220ms ease,
+        border-color 220ms ease,
+        transform 220ms ease;
+}
+
+.addButton:hover:not(:disabled) {
+    border-color: var(--rust);
+    background: var(--rust);
+    transform: translateY(-2px);
+}
+
+.addButton:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+.optionList {
+    display: flex;
+    flex-direction: column;
+    border-top: 1px solid var(--line);
+}
+
+.optionItem {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    min-height: 58px;
+    padding: 12px 4px;
+    border-bottom: 1px solid var(--line);
+    animation: fadeUp 350ms ease both;
+}
+
+.optionName {
+    min-width: 0;
+    overflow: hidden;
+    color: var(--ink);
+    font-size: 14px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.removeButton {
+    display: grid;
+    flex-shrink: 0;
+    width: 30px;
+    height: 30px;
+    place-items: center;
+    border: 0;
+    border-radius: 50%;
+    color: var(--body-ink);
+    background: transparent;
+    font-size: 18px;
+    cursor: pointer;
+    transition: color 180ms ease, background 180ms ease;
+}
+
+.removeButton:hover {
+    color: var(--ink);
+    background: rgba(67, 40, 42, 0.08);
+}
+
+.emptyOptions {
+    display: flex;
+    min-height: 180px;
+    align-items: center;
+    justify-content: center;
+    border: 1px dashed var(--line);
+    color: var(--body-ink);
+    font-size: 13px;
+    text-align: center;
+}
+
+.optionCount {
+    margin-top: 15px;
+    color: var(--body-ink);
+    font-size: 11px;
+    letter-spacing: 0.04em;
+}
+
+/* =========================================
+   SETUP — DECISION METHODS
+========================================= */
+
+.methods {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.methodCard {
+    position: relative;
+    display: block;
+    width: 100%;
+    padding: 23px 22px;
+    border: 1px solid var(--line);
+    border-radius: 2px;
+    color: var(--ink);
+    background: rgba(255, 255, 255, 0.16);
+    text-align: left;
+    cursor: pointer;
+    transition:
+        border-color 220ms ease,
+        background 220ms ease,
+        transform 220ms ease;
+}
+
+.methodCard:hover {
+    border-color: rgba(168, 100, 56, 0.65);
+    transform: translateY(-2px);
+}
+
+.methodCard[data-selected="true"] {
+    border-color: var(--rust);
+    background: rgba(168, 100, 56, 0.07);
+}
+
+.methodTop {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.methodName {
+    margin: 0;
+    font-family: var(--font-display), serif;
+    font-size: 25px;
+    font-weight: 500;
+}
+
+.methodDescription {
+    margin: 9px 0 0;
+    color: var(--body-ink);
+    font-size: 12px;
+    line-height: 1.7;
+}
+
+.methodIndicator {
+    display: grid;
+    flex-shrink: 0;
+    width: 19px;
+    height: 19px;
+    place-items: center;
+    border: 1px solid var(--line);
+    border-radius: 50%;
+    color: transparent;
+    font-size: 11px;
+}
+
+.methodCard[data-selected="true"] .methodIndicator {
+    border-color: var(--rust);
+    color: var(--paper);
+    background: var(--rust);
+}
+
+.bracketModes {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 17px;
+    padding-top: 15px;
+    border-top: 1px solid var(--line);
+}
+
+.bracketMode {
+    padding: 11px 10px;
+    border: 1px solid var(--line);
+    border-radius: 2px;
+    color: var(--body-ink);
+    background: transparent;
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+    transition: all 180ms ease;
+}
+
+.bracketMode:hover {
+    border-color: var(--rust);
+}
+
+.bracketMode[data-selected="true"] {
+    border-color: var(--rust);
+    color: var(--ink);
+    background: rgba(168, 100, 56, 0.09);
+}
+
+.continueButton {
+    width: 100%;
+    margin-top: 25px;
+    padding: 17px 20px;
+    border: 1px solid var(--ink);
+    border-radius: 2px;
+    color: var(--paper);
+    background: var(--ink);
+    font: inherit;
+    font-size: 13px;
+    letter-spacing: 0.04em;
+    cursor: pointer;
+    transition:
+        background 220ms ease,
+        border-color 220ms ease,
+        transform 220ms ease,
+        opacity 220ms ease;
+}
+
+.continueButton:hover:not(:disabled) {
+    border-color: var(--rust);
+    background: var(--rust);
+    transform: translateY(-2px);
+}
+
+.continueButton:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+.helperText {
+    margin: 12px 0 0;
+    color: var(--body-ink);
+    font-size: 11px;
+    line-height: 1.6;
+    text-align: center;
+}
+
+/* =========================================
+   DECISION — BRACKET PAGE HEADER
+========================================= */
+
+.bracketHeader {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 24px;
+    margin-bottom: 45px;
+}
+
+.bracketIntro {
+    max-width: 600px;
+}
+
+.bracketTitle {
+    margin: 0;
+    font-family: var(--font-display), serif;
+    font-size: clamp(38px, 5vw, 58px);
+    font-weight: 400;
+    line-height: 1.05;
+    letter-spacing: -0.035em;
+}
+
+.bracketSubtitle {
+    margin: 13px 0 0;
+    color: var(--body-ink);
+    font-size: 13px;
+    line-height: 1.7;
+}
+
+.bracketHeaderActions {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 20px;
+}
+
+.bracketRoundLabel {
+    color: var(--rust);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+}
+
+.exitButton {
+    padding: 9px 13px;
+    border: 1px solid var(--line);
+    border-radius: 2px;
+    color: var(--body-ink);
+    background: transparent;
+    font: inherit;
+    font-size: 11px;
+    letter-spacing: 0.02em;
+    cursor: pointer;
+    transition:
+        border-color 200ms ease,
+        color 200ms ease,
+        background 200ms ease;
+}
+
+.exitButton:hover {
+    border-color: var(--rust);
+    color: var(--ink);
+    background: rgba(168, 100, 56, 0.06);
+}
+
+/* =========================================
+   DECISION — PROGRESS
+========================================= */
+
+.progressSection {
+    margin-bottom: 34px;
+}
+
+.progressTop {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 11px;
+    color: var(--body-ink);
+    font-size: 11px;
+}
+
+.progressTrack {
+    width: 100%;
+    height: 3px;
+    overflow: hidden;
+    background: rgba(67, 40, 42, 0.12);
+}
+
+.progressFill {
+    height: 100%;
+    background: var(--rust);
+    transition: width 450ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+/* =========================================
+   DECISION — MATCHUP
+========================================= */
+
+.matchupSection {
+    width: 100%;
+    max-width: 760px;
+    margin: 0 auto;
+    animation: fadeUp 550ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+.matchupHeading {
+    margin: 0 0 24px;
+    font-family: var(--font-display), serif;
+    font-size: clamp(26px, 3vw, 36px);
+    font-weight: 400;
+    text-align: center;
+}
+
+.matchupCards {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    gap: 18px;
+    align-items: stretch;
+}
+
+.matchupCard {
+    display: flex;
+    min-height: 210px;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 28px 22px;
+    border: 1px solid var(--line);
+    border-radius: 2px;
+    color: var(--ink);
+    background: rgba(255, 255, 255, 0.2);
+    text-align: center;
+    cursor: pointer;
+    transition:
+        border-color 250ms ease,
+        background 250ms ease,
+        transform 250ms ease,
+        box-shadow 250ms ease;
+}
+
+.matchupCard:hover:not(:disabled) {
+    border-color: var(--rust);
+    background: rgba(168, 100, 56, 0.07);
+    transform: translateY(-4px);
+}
+
+.matchupCard:disabled {
+    cursor: default;
+}
+
+.matchupCard[data-winner="true"] {
+    border-color: var(--rust);
+    background: rgba(168, 100, 56, 0.1);
+    box-shadow: 0 8px 28px rgba(67, 40, 42, 0.07);
+}
+
+.matchupCard[data-eliminated="true"] {
+    opacity: 0.4;
+    transform: scale(0.97);
+}
+
+.matchupCardLabel {
+    margin-bottom: 15px;
+    color: var(--rust);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+}
+
+.matchupOptionName {
+    margin: 0;
+    font-family: var(--font-display), serif;
+    font-size: clamp(23px, 3vw, 34px);
+    font-weight: 500;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+}
+
+.matchupCardHint {
+    margin-top: 17px;
+    color: var(--body-ink);
+    font-size: 11px;
+}
+
+.versus {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--rust);
+    font-family: var(--font-display), serif;
+    font-size: 17px;
+    font-style: italic;
+}
+
+/* =========================================
+   DECISION — MATCHUP CONTROLS
+========================================= */
+
+.matchupControls {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-top: 28px;
+}
+
+.undoButton,
+.secondaryButton {
+    padding: 11px 15px;
+    border: 1px solid var(--line);
+    border-radius: 2px;
+    color: var(--body-ink);
+    background: transparent;
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+    transition:
+        border-color 200ms ease,
+        color 200ms ease,
+        background 200ms ease;
+}
+
+.undoButton:hover:not(:disabled),
+.secondaryButton:hover:not(:disabled) {
+    border-color: var(--rust);
+    color: var(--ink);
+    background: rgba(168, 100, 56, 0.06);
+}
+
+.undoButton:disabled,
+.secondaryButton:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+}
+
+.controlHint {
+    color: var(--body-ink);
+    font-size: 11px;
+    text-align: center;
+}
+
+/* =========================================
+   DECISION — BRACKET OVERVIEW
+========================================= */
+
+.bracketOverview {
+    width: 100%;
+    margin-top: 55px;
+    padding: 30px;
+    border: 1px solid var(--line);
+    background: rgba(255, 255, 255, 0.12);
+    animation: fadeUp 650ms 100ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+.overviewHeading {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 28px;
+}
+
+.overviewTitle {
+    margin: 0;
+    font-family: var(--font-display), serif;
+    font-size: 24px;
+    font-weight: 500;
+}
+
+.overviewHint {
+    color: var(--body-ink);
+    font-size: 11px;
+}
+
+.bracketRounds {
+    display: grid;
+    grid-auto-columns: minmax(155px, 1fr);
+    grid-auto-flow: column;
+    gap: 22px;
+    overflow-x: auto;
+    padding-bottom: 12px;
+}
+
+.bracketRound {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    justify-content: space-around;
+    gap: 18px;
+}
+
+.bracketRoundTitle {
+    margin: 0 0 8px;
+    color: var(--rust);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+}
+
+.bracketPair {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.bracketEntry {
+    min-width: 0;
+    padding: 10px 11px;
+    border: 1px solid var(--line);
+    color: var(--body-ink);
+    background: rgba(255, 255, 255, 0.2);
+    font-size: 11px;
+    overflow-wrap: anywhere;
+    transition:
+        border-color 220ms ease,
+        background 220ms ease,
+        opacity 220ms ease;
+}
+
+.bracketEntry[data-winner="true"] {
+    border-color: var(--rust);
+    color: var(--ink);
+    background: rgba(168, 100, 56, 0.1);
+}
+
+.bracketEntry[data-eliminated="true"] {
+    opacity: 0.38;
+    text-decoration: line-through;
+}
+
+.bracketEntry[data-current="true"] {
+    border-color: var(--rust);
+    box-shadow: inset 3px 0 0 var(--rust);
+}
+
+.bracketEntry[data-pending="true"] {
+    color: rgba(96, 75, 73, 0.5);
+    border-style: dashed;
+}
+
+/* =========================================
+   DECISION — RANDOM RESOLUTION
+========================================= */
+
+.randomStatus {
+    margin: 25px 0 0;
+    color: var(--body-ink);
+    font-size: 12px;
+    text-align: center;
+}
+
+.randomStatus[data-active="true"] {
+    color: var(--rust);
+}
+
+.randomWinner {
+    animation: winnerReveal 650ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+.randomWinner[data-winner="true"] {
+    border-color: var(--rust);
+    background: rgba(168, 100, 56, 0.12);
+}
+
+@keyframes winnerReveal {
+    0% {
+        opacity: 0.35;
+        transform: scale(0.94);
+    }
+
+    65% {
+        transform: scale(1.025);
+    }
+
+    100% {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+/* =========================================
+   RESULT — WINNER REVEAL
+========================================= */
+
+.resultSection {
+    max-width: 760px;
+    margin: 55px auto 0;
+    padding: 65px 35px;
+    border: 1px solid var(--line);
+    background: rgba(255, 255, 255, 0.16);
+    text-align: center;
+    animation: resultReveal 850ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+.resultEyebrow {
+    margin: 0 0 20px;
+    color: var(--rust);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+}
+
+.resultHeading {
+    margin: 0;
+    font-family: var(--font-display), serif;
+    font-size: clamp(38px, 6vw, 64px);
+    font-weight: 400;
+    line-height: 1.1;
+}
+
+.resultWinner {
+    margin: 25px 0;
+    color: var(--rust);
+    font-family: var(--font-display), serif;
+    font-size: clamp(40px, 7vw, 76px);
+    font-weight: 500;
+    line-height: 1.1;
+    overflow-wrap: anywhere;
+}
+
+.resultDescription {
+    max-width: 390px;
+    margin: 0 auto;
+    color: var(--body-ink);
+    font-size: 13px;
+    line-height: 1.8;
+}
+
+.resultActions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+    margin-top: 35px;
+}
+
+.primaryButton {
+    padding: 14px 23px;
+    border: 1px solid var(--ink);
+    border-radius: 2px;
+    color: var(--paper);
+    background: var(--ink);
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+    transition:
+        border-color 220ms ease,
+        background 220ms ease,
+        transform 220ms ease;
+}
+
+.primaryButton:hover {
+    border-color: var(--rust);
+    background: var(--rust);
+    transform: translateY(-2px);
+}
+
+@keyframes resultReveal {
+    from {
+        opacity: 0;
+        transform: translateY(25px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* =========================================
+   ANIMATIONS
+========================================= */
+
+/* Shared letter-by-letter title reveal */
+
+.letter {
+    display: inline-block;
+    opacity: 1;
+    transform: translateY(0);
+    filter: none;
+    animation: letterRise 750ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+@keyframes letterRise {
+    from {
+        opacity: 0;
+        filter: blur(10px);
+        transform: translateY(0.55em) rotate(4deg);
+    }
+
+    to {
+        opacity: 1;
+        filter: blur(0);
+        transform: translateY(0) rotate(0);
+    }
+}
+
+/* General entrance animation for non-title content */
+
+@keyframes fadeUp {
+    from {
+        opacity: 0;
+        transform: translateY(18px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* =========================================
+   RESPONSIVE
+========================================= */
+
+@media (max-width: 850px) {
+    .page {
+        padding: 80px 6vw 100px;
+    }
+
+    .content {
+        grid-template-columns: 1fr;
+        gap: 54px;
+    }
+
+    .intro {
+        margin-bottom: 50px;
+    }
+
+    .bracketHeader {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 14px;
+    }
+
+    .bracketHeaderActions {
+        width: 100%;
+        justify-content: space-between;
+    }
+
+    .bracketOverview {
+        padding: 22px;
+    }
+}
+
+@media (max-width: 650px) {
+    /* Hide the overview by default on mobile.
+       Random mode opts back in below. */
+
+    .bracketOverview {
+        display: none;
+    }
+
+    .randomBracketOverview {
+        display: block;
+        margin-top: 30px;
+        padding: 20px 16px;
+    }
+
+    /* Random mode is an automatic process, not a
+       set of cards for the user to select. */
+
+    .randomMatchupSection {
+        display: none;
+    }
+
+    /* Stack each round vertically for mobile readability. */
+
+    .randomBracketOverview .overviewHeading {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 6px;
+        margin-bottom: 22px;
+    }
+
+    .randomBracketOverview .bracketRounds {
+        display: flex;
+        flex-direction: column;
+        gap: 26px;
+        overflow: visible;
+        padding-bottom: 0;
+    }
+
+    .randomBracketOverview .bracketRound {
+        gap: 12px;
+    }
+
+    .randomBracketOverview .bracketRoundTitle {
+        margin-bottom: 2px;
+    }
+
+    .randomBracketOverview .bracketRound>.bracketPair {
+        margin-bottom: 2px;
+    }
+
+    .randomBracketOverview .bracketEntry {
+        display: flex;
+        min-height: 40px;
+        align-items: center;
+        padding: 10px 12px;
+        font-size: 12px;
+    }
+
+    .matchupCards {
+        grid-template-columns: 1fr;
+        gap: 10px;
+    }
+
+    .matchupCard {
+        min-height: 135px;
+    }
+
+    .versus {
+        min-height: 22px;
+    }
+
+    .matchupControls {
+        align-items: flex-start;
+    }
+
+    .controlHint {
+        max-width: 130px;
+    }
+
+    .resultSection {
+        padding: 48px 22px;
+    }
+}
+
+@media (max-width: 520px) {
+    .page {
+        padding: 65px 6vw 80px;
+    }
+
+    .heading {
+        font-size: clamp(48px, 13vw, 66px);
+    }
+
+    .description {
+        font-size: 14px;
+    }
+
+    .sectionHeading {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 5px;
+    }
+
+    .optionForm {
+        gap: 7px;
+    }
+
+    .optionInput {
+        padding: 14px 12px;
+    }
+
+    .addButton {
+        padding: 0 15px;
+    }
+
+    .methodCard {
+        padding: 20px 17px;
+    }
+
+    .bracketModes {
+        gap: 6px;
+    }
+
+    .bracketHeaderActions {
+        gap: 12px;
+    }
+
+    .exitButton {
+        padding: 8px 11px;
+    }
+
+    .matchupHeading {
+        font-size: 27px;
+    }
+
+    .matchupCard {
+        min-height: 120px;
+        padding: 22px 16px;
+    }
+
+    .matchupOptionName {
+        font-size: 26px;
+    }
+
+    .bracketTitle {
+        font-size: 42px;
+    }
+
+    .progressSection {
+        margin-bottom: 27px;
+    }
+
+    .resultActions {
+        flex-direction: column;
+    }
+
+    .resultActions button {
+        width: 100%;
+    }
+}
+
+/* =========================================
+   ACCESSIBILITY
+========================================= */
+
+@media (prefers-reduced-motion: reduce) {
+    .letter {
+        animation: none;
+        opacity: 1;
+        filter: none;
+        transform: none;
+    }
+
+    .content,
+    .optionItem,
+    .matchupSection,
+    .bracketOverview,
+    .randomWinner,
+    .resultSection {
+        animation: none;
+    }
+
+    .addButton,
+    .methodCard,
+    .continueButton,
+    .optionInput,
+    .removeButton,
+    .bracketMode,
+    .matchupCard,
+    .undoButton,
+    .secondaryButton,
+    .exitButton,
+    .primaryButton,
+    .progressFill {
+        transition: none;
+    }
+}

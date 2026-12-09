@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import {
     CircleMarker,
     MapContainer,
@@ -80,16 +80,25 @@ function FitMapToResults({
 >) {
     const map = useMap();
 
-    const validRestaurants = restaurants.filter((restaurant) =>
-        isValidCoordinates(restaurant.location),
+    const validRestaurants = useMemo(
+        () =>
+            restaurants.filter((restaurant) =>
+                isValidCoordinates(restaurant.location),
+            ),
+        [restaurants],
     );
 
     const updateMap = useCallback(() => {
         const container = map.getContainer();
+
+        // Ignore callbacks for a map container that has been removed.
+        if (!container.isConnected) {
+            return;
+        }
+
         const dimensions = container.getBoundingClientRect();
 
-        // The map is hidden on mobile while List view is active.
-        // Do not call Leaflet positioning methods until it is visible.
+        // The map can be hidden on mobile while List view is active.
         if (dimensions.width === 0 || dimensions.height === 0) {
             return;
         }
@@ -141,29 +150,54 @@ function FitMapToResults({
             );
         }
     }, [
-        center,
+        center.latitude,
+        center.longitude,
         map,
         selectedRestaurantId,
         validRestaurants,
     ]);
 
     useEffect(() => {
-        updateMap();
-
-        // Also run when CSS changes the map from hidden to visible.
         const container = map.getContainer();
+
+        let animationFrameId: number | null = null;
+
+        updateMap();
 
         const observer = new ResizeObserver(() => {
             const dimensions = container.getBoundingClientRect();
 
-            if (dimensions.width > 0 && dimensions.height > 0) {
-                window.requestAnimationFrame(updateMap);
+            if (
+                !container.isConnected ||
+                dimensions.width === 0 ||
+                dimensions.height === 0
+            ) {
+                return;
             }
+
+            // Keep at most one pending update.
+            if (animationFrameId !== null) {
+                window.cancelAnimationFrame(animationFrameId);
+            }
+
+            animationFrameId = window.requestAnimationFrame(() => {
+                animationFrameId = null;
+
+                if (container.isConnected) {
+                    updateMap();
+                }
+            });
         });
 
         observer.observe(container);
 
-        return () => observer.disconnect();
+        return () => {
+            observer.disconnect();
+
+            if (animationFrameId !== null) {
+                window.cancelAnimationFrame(animationFrameId);
+            }
+        };
     }, [map, updateMap]);
 
     return null;
@@ -182,8 +216,6 @@ function RestaurantMarker({
 
     const colour = categoryColours[restaurant.category];
 
-    // Open the popup whenever this marker becomes selected,
-    // whether selection came from the map or the restaurant list.
     useEffect(() => {
         const marker = markerRef.current;
 
@@ -236,8 +268,12 @@ export default function RestaurantMap({
     selectedRestaurantId,
     onSelectRestaurant,
 }: RestaurantMapProps) {
-    const validRestaurants = restaurants.filter((restaurant) =>
-        isValidCoordinates(restaurant.location),
+    const validRestaurants = useMemo(
+        () =>
+            restaurants.filter((restaurant) =>
+                isValidCoordinates(restaurant.location),
+            ),
+        [restaurants],
     );
 
     const safeCenter = isValidCoordinates(center)

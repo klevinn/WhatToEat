@@ -18,8 +18,8 @@ export default function Footer() {
                 <div className={styles.footerGroup}>
                     <span className={styles.footerHeading}>EXPLORE</span>
 
-                    <Link href="/#discover-decide">Discover</Link>
-                    <Link href="/#discover-decide">Decide</Link>
+                    <Link href="/discover">Discover</Link>
+                    <Link href="/decide">Decide</Link>
                 </div>
 
                 <div className={styles.footerGroup}>

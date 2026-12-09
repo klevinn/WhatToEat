@@ -9,11 +9,11 @@ export default function Navbar() {
             </Link>
 
             <nav className={styles.navLinks} aria-label="Main navigation">
-                <Link href="/#discover-decide" className={styles.navLink}>
+                <Link href="/discover" className={styles.navLink}>
                     Discover
                 </Link>
 
-                <Link href="/#discover-decide" className={styles.navLink}>
+                <Link href="/decide" className={styles.navLink}>
                     Decide
                 </Link>
             </nav>
