@@ -3,6 +3,7 @@
 
 import {
     FormEvent,
+    useEffect,
     useRef,
     useState,
 } from "react";
@@ -15,6 +16,13 @@ type PageStage = "setup" | "bracket" | "result";
 type DecisionOption = {
     id: string;
     name: string;
+};
+
+const DECIDE_IMPORT_STORAGE_KEY = "whattheate:decide-import:v1";
+
+type DecideImportPayload = {
+    version: 1;
+    options: DecisionOption[];
 };
 
 type MatchStatus = "pending" | "complete" | "bye";
@@ -301,6 +309,69 @@ function AnimatedLetters({
 export default function DecidePage() {
     const [options, setOptions] = useState<DecisionOption[]>([]);
     const [inputValue, setInputValue] = useState("");
+
+    // Import a shortlist passed from Discover.
+    useEffect(() => {
+        try {
+            const stored = window.sessionStorage.getItem(
+                DECIDE_IMPORT_STORAGE_KEY
+            );
+
+            if (!stored) return;
+
+            const parsed: unknown = JSON.parse(stored);
+
+            if (
+                typeof parsed !== "object" ||
+                parsed === null ||
+                !("version" in parsed) ||
+                parsed.version !== 1 ||
+                !("options" in parsed) ||
+                !Array.isArray(parsed.options)
+            ) {
+                return;
+            }
+
+            const importedOptions: DecisionOption[] = [];
+            const seenNames = new Set<string>();
+
+            for (const item of parsed.options) {
+                if (
+                    typeof item !== "object" ||
+                    item === null ||
+                    !("name" in item) ||
+                    typeof item.name !== "string"
+                ) {
+                    continue;
+                }
+
+                const name = item.name.trim().slice(0, 80);
+                const normalizedName = name.toLowerCase();
+
+                if (!name || seenNames.has(normalizedName)) {
+                    continue;
+                }
+
+                seenNames.add(normalizedName);
+
+                importedOptions.push({
+                    id:
+                        "id" in item && typeof item.id === "string"
+                            ? item.id
+                            : crypto.randomUUID(),
+                    name,
+                });
+            }
+
+            setOptions(importedOptions);
+        } catch {
+            // Decide remains usable even if the import cannot be read.
+        } finally {
+            window.sessionStorage.removeItem(
+                DECIDE_IMPORT_STORAGE_KEY
+            );
+        }
+    }, []);
 
     const [method, setMethod] =
         useState<DecisionMethod>("quick-pick");

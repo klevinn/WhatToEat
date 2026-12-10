@@ -46,6 +46,14 @@ interface Restaurant {
 
 type ProviderStatus = "success" | "unavailable" | "skipped";
 
+const SHORTLIST_STORAGE_KEY = "whattheate:discover-shortlist:v1";
+const DECIDE_IMPORT_STORAGE_KEY = "whattheate:decide-import:v1";
+
+interface DecideImportPayload {
+    version: 1;
+    options: { id: string; name: string }[];
+}
+
 interface DiscoverResponse {
     success: true;
     data: {
@@ -153,6 +161,47 @@ export default function DiscoverPage() {
 
     const [selectedRestaurantId, setSelectedRestaurantId] = useState<string | null>(null);
 
+    const [shortlist, setShortlist] = useState<Restaurant[]>([]);
+    const [shortlistReady, setShortlistReady] = useState(false);
+
+    // Restore the shortlist once per tab session.
+    // Full restaurant records allow entries to survive new searches.
+    useEffect(() => {
+        try {
+            const stored = window.sessionStorage.getItem(SHORTLIST_STORAGE_KEY);
+
+            if (stored) {
+                const parsed: unknown = JSON.parse(stored);
+
+                if (Array.isArray(parsed)) {
+                    setShortlist(parsed as Restaurant[]);
+                }
+            }
+        } catch {
+            try {
+                window.sessionStorage.removeItem(SHORTLIST_STORAGE_KEY);
+            } catch {
+                // Storage may be unavailable in the current browser context.
+            }
+        } finally {
+            setShortlistReady(true);
+        }
+    }, []);
+
+    // Wait until the stored shortlist has been restored before writing.
+    useEffect(() => {
+        if (!shortlistReady) return;
+
+        try {
+            window.sessionStorage.setItem(
+                SHORTLIST_STORAGE_KEY,
+                JSON.stringify(shortlist),
+            );
+        } catch {
+            // The in-memory shortlist remains usable if storage is unavailable.
+        }
+    }, [shortlist, shortlistReady]);
+
     // Reveal elements, including restaurant cards added after a search.
     useEffect(() => {
         const page = pageRef.current;
@@ -187,7 +236,7 @@ export default function DiscoverPage() {
         elements.forEach((element) => observer.observe(element));
 
         return () => observer.disconnect();
-    }, [restaurants, selectedCategories, searchLoading, searchAttempted]);
+    }, [restaurants, selectedCategories, searchLoading, searchAttempted, shortlist]);
 
     // Fetch location suggestions as the user types.
     useEffect(() => {
@@ -309,7 +358,8 @@ export default function DiscoverPage() {
             return;
         }
 
-        // Clear the previous results and selection before starting a new search.
+        // Clear the previous results and map selection.
+        // The shortlist deliberately remains untouched.
         shouldScrollToCard.current = false;
         setSelectedRestaurantId(null);
         setSearchLoading(true);
@@ -358,6 +408,39 @@ export default function DiscoverPage() {
             );
         } finally {
             setSearchLoading(false);
+        }
+    }
+
+    function handleToggleShortlist(restaurant: Restaurant) {
+        setShortlist((current) =>
+            current.some((item) => item.id === restaurant.id)
+                ? current.filter((item) => item.id !== restaurant.id)
+                : [...current, restaurant],
+        );
+    }
+
+    function handleRemoveFromShortlist(id: string) {
+        setShortlist((current) => current.filter((item) => item.id !== id));
+    }
+
+    function handleSendToDecide() {
+        if (shortlist.length === 0) return;
+
+        const payload: DecideImportPayload = {
+            version: 1,
+            options: shortlist.map(({ id, name }) => ({ id, name })),
+        };
+
+        try {
+            window.sessionStorage.setItem(
+                DECIDE_IMPORT_STORAGE_KEY,
+                JSON.stringify(payload),
+            );
+            window.location.assign("/decide");
+        } catch {
+            setSearchError(
+                "Unable to open Decide right now. Please check your browser storage settings.",
+            );
         }
     }
 
@@ -721,6 +804,9 @@ export default function DiscoverPage() {
                                 {visibleRestaurants.map((restaurant) => {
                                     const selected =
                                         selectedRestaurantId === restaurant.id;
+                                    const isShortlisted = shortlist.some(
+                                        (item) => item.id === restaurant.id,
+                                    );
 
                                     return (
                                         <article
@@ -777,6 +863,21 @@ export default function DiscoverPage() {
                                                 </div>
                                             </button>
 
+                                            <div className={styles.restaurantCardActions}>
+                                                <button
+                                                    type="button"
+                                                    className={styles.shortlistToggleButton}
+                                                    onClick={() =>
+                                                        handleToggleShortlist(restaurant)
+                                                    }
+                                                    aria-pressed={isShortlisted}
+                                                >
+                                                    {isShortlisted
+                                                        ? "✓ Added to shortlist"
+                                                        : "+ Add to shortlist"}
+                                                </button>
+                                            </div>
+
                                             {restaurant.website && (
                                                 <div className={styles.restaurantInfo}>
                                                     <a
@@ -808,6 +909,51 @@ export default function DiscoverPage() {
                         />
                     </div>
                 </div>
+
+                {shortlist.length > 0 && (
+                    <section
+                        className={`${styles.shortlistSection} ${styles.reveal}`}
+                        aria-labelledby="shortlist-heading"
+                    >
+                        <div className={styles.shortlistHeader}>
+                            <div>
+                                <p className={styles.eyebrow}>YOUR POSSIBLE NEXT MEAL</p>
+                                <h2 id="shortlist-heading">Your shortlist</h2>
+                                <p className={styles.shortlistDescription}>
+                                    {shortlist.length} {shortlist.length === 1 ? "place" : "places"} saved across your searches.
+                                </p>
+                            </div>
+
+                            <button
+                                type="button"
+                                className={styles.decideButton}
+                                onClick={handleSendToDecide}
+                            >
+                                Decide where to eat <span aria-hidden="true">↗</span>
+                            </button>
+                        </div>
+
+                        <ul className={styles.shortlistList}>
+                            {shortlist.map((restaurant) => (
+                                <li key={restaurant.id} className={styles.shortlistItem}>
+                                    <div>
+                                        <strong>{restaurant.name}</strong>
+                                        <span>{formatCategory(restaurant.category)}</span>
+                                    </div>
+
+                                    <button
+                                        type="button"
+                                        className={styles.shortlistRemoveButton}
+                                        onClick={() => handleRemoveFromShortlist(restaurant.id)}
+                                        aria-label={`Remove ${restaurant.name} from shortlist`}
+                                    >
+                                        Remove
+                                    </button>
+                                </li>
+                            ))}
+                        </ul>
+                    </section>
+                )}
             </section>
         </main>
     );

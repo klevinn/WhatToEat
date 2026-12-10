@@ -997,3 +997,250 @@
         transform: none;
     }
 }
+
+
+/* ========================================
+   SHORTLIST
+======================================== */
+
+.shortlistSection {
+    margin: 38px 5.5% 0;
+    padding: 28px 30px;
+    border: 1px solid var(--line);
+    background: rgba(255, 255, 255, 0.24);
+}
+
+.shortlistHeader {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 24px;
+    margin-bottom: 22px;
+}
+
+.shortlistHeader h2 {
+    margin: 0;
+    font-family: var(--font-display), Georgia, serif;
+    font-size: clamp(30px, 3.5vw, 42px);
+    font-weight: 500;
+    line-height: 1;
+    letter-spacing: -0.035em;
+}
+
+.shortlistDescription {
+    margin: 10px 0 0;
+    color: var(--body-ink);
+    font-size: 12px;
+    line-height: 1.7;
+}
+
+.shortlistList {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.shortlistItem {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 13px 15px;
+    border: 1px solid var(--line);
+    background: rgba(255, 255, 255, 0.22);
+}
+
+.shortlistItem > div {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.shortlistItem strong {
+    overflow-wrap: anywhere;
+    color: var(--ink);
+    font-family: var(--font-display), Georgia, serif;
+    font-size: 17px;
+    font-weight: 500;
+    line-height: 1.2;
+}
+
+.shortlistItem span {
+    color: var(--body-ink);
+    font-size: 9px;
+    letter-spacing: 0.04em;
+}
+
+.shortlistRemoveButton {
+    flex-shrink: 0;
+    padding: 7px 10px;
+    border: 1px solid var(--line);
+    background: transparent;
+    color: var(--body-ink);
+    cursor: pointer;
+    font: inherit;
+    font-size: 10px;
+    transition:
+        border-color 200ms ease,
+        color 200ms ease,
+        background 200ms ease;
+}
+
+.shortlistRemoveButton:hover {
+    border-color: var(--rust);
+    background: rgba(168, 100, 56, 0.07);
+    color: var(--rust);
+}
+
+.decideButton {
+    display: inline-flex;
+    min-height: 46px;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    padding: 0 20px;
+    border: 1px solid var(--ink);
+    background: var(--ink);
+    color: var(--paper);
+    cursor: pointer;
+    font: inherit;
+    font-size: 11px;
+    transition:
+        background 250ms ease,
+        border-color 250ms ease,
+        transform 250ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.decideButton:hover {
+    border-color: var(--rust);
+    background: var(--rust);
+    transform: translateY(-2px);
+}
+
+.decideButton:active {
+    transform: scale(0.97);
+}
+
+/* ========================================
+   RESTAURANT SHORTLIST ACTIONS
+======================================== */
+
+.restaurantCardActions {
+    display: flex;
+    padding: 0 16px 15px;
+}
+
+.shortlistToggleButton {
+    width: 100%;
+    min-height: 36px;
+    padding: 8px 12px;
+    border: 1px solid var(--line);
+    background: transparent;
+    color: var(--ink);
+    cursor: pointer;
+    font: inherit;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.025em;
+    text-align: center;
+    transition:
+        border-color 220ms ease,
+        background 220ms ease,
+        color 220ms ease,
+        transform 220ms ease;
+}
+
+.shortlistToggleButton:hover {
+    border-color: var(--rust);
+    background: rgba(168, 100, 56, 0.08);
+    color: var(--rust);
+}
+
+.shortlistToggleButton[aria-pressed="true"] {
+    border-color: rgba(67, 40, 42, 0.35);
+    background: rgba(67, 40, 42, 0.07);
+    color: var(--ink);
+}
+
+.shortlistToggleButton:active {
+    transform: scale(0.98);
+}
+
+/* ========================================
+   SHORTLIST ACCESSIBILITY
+======================================== */
+
+.shortlistRemoveButton:focus-visible,
+.shortlistToggleButton:focus-visible,
+.decideButton:focus-visible {
+    outline: 2px solid var(--rust);
+    outline-offset: 3px;
+}
+
+/* ========================================
+   SHORTLIST RESPONSIVE
+======================================== */
+
+@media (max-width: 1050px) {
+    .shortlistList {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 650px) {
+    .shortlistSection {
+        margin: 24px 5% 0;
+        padding: 22px 17px;
+    }
+
+    .shortlistHeader {
+        align-items: stretch;
+        flex-direction: column;
+        gap: 17px;
+        margin-bottom: 17px;
+    }
+
+    .shortlistHeader h2 {
+        font-size: 32px;
+    }
+
+    .decideButton {
+        width: 100%;
+    }
+
+    .shortlistList {
+        gap: 8px;
+    }
+
+    .shortlistItem {
+        padding: 12px;
+    }
+
+    .restaurantCardActions {
+        padding: 0 17px 17px;
+    }
+}
+
+/* ========================================
+   SHORTLIST REDUCED MOTION
+======================================== */
+
+@media (prefers-reduced-motion: reduce) {
+    .shortlistRemoveButton,
+    .shortlistToggleButton,
+    .decideButton {
+        transition: none;
+    }
+
+    .decideButton:hover,
+    .decideButton:active,
+    .shortlistToggleButton:active {
+        transform: none;
+    }
+}
