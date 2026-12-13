@@ -220,7 +220,7 @@ export default function HomePage() {
 
         <div className={styles.featureGrid}>
           <a
-            href="#discover-decide"
+            href="/discover"
             className={`${styles.featureCard} ${styles.reveal}`}
           >
             <div
@@ -248,7 +248,7 @@ export default function HomePage() {
           </a>
 
           <a
-            href="#discover-decide"
+            href="/decide"
             className={`${styles.featureCard} ${styles.reveal}`}
           >
             <div
@@ -351,8 +351,8 @@ export default function HomePage() {
         </h2>
 
         <div className={`${styles.closingLinks} ${styles.reveal}`}>
-          <a href="#discover-decide">Discover ↗</a>
-          <a href="#discover-decide">Decide ↗</a>
+          <a href="/discover">Discover ↗</a>
+          <a href="/decide">Decide ↗</a>
         </div>
       </section>
     </main>

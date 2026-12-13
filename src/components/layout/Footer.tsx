@@ -27,7 +27,6 @@ export default function Footer() {
 
                     <Link href="/privacy">Privacy Policy</Link>
                     <Link href="/terms">Terms of Use</Link>
-                    <Link href="/contact">Contact</Link>
                 </div>
             </div>
 

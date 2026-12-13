@@ -44,10 +44,10 @@ It uses browser `sessionStorage` to maintain selections across page navigation a
 | Test Case | Expected Behaviour | Status |
 |---|---|---|
 | Add restaurants to shortlist | Restaurants are stored in the shortlist. | Tested |
-| Perform another search | Existing shortlist entries remain. | Pending final QA |
-| Navigate away from Discover | Shortlist remains available in the session. | Pending final QA |
-| Return to Discover | Previously shortlisted restaurants are restored. | Pending final QA |
-| Refresh Discover | Shortlist is restored from session storage. | Pending final QA |
+| Perform another search | Existing shortlist entries remain. | Passed |
+| Navigate away from Discover | Shortlist remains available in the session. | Passed |
+| Return to Discover | Previously shortlisted restaurants are restored. | Passed |
+| Refresh Discover | Shortlist is restored from session storage. | Passed |
 | Remove an older shortlisted restaurant | The selected entry is removed successfully. | Tested |
 
 **Persistence limitation:** Shortlist data is session-based rather than permanent. It is not intended to remain available indefinitely after the browser session ends.
@@ -86,13 +86,13 @@ Users should be able to discover restaurants, shortlist their preferred options,
 
 | Test Case | Expected Behaviour | Status |
 |---|---|---|
-| Send shortlist to Decide | Shortlisted restaurants appear as decision options. | Tested |
-| Import multiple restaurants | All valid shortlisted restaurants are imported. | Tested |
-| Use imported options in Quick Pick | Imported restaurants can be selected. | Tested |
-| Use imported options in Guided Decision | Imported restaurants can enter a bracket. | Tested |
-| Add options manually after importing | Additional options can be added. | Tested |
-| Remove imported options | Imported options can be removed individually. | Tested |
-| Return to Discover | Original shortlist remains available. | Pending final QA |
+| Send shortlist to Decide | Shortlisted restaurants appear as decision options. | Passed |
+| Import multiple restaurants | All valid shortlisted restaurants are imported. | Passed |
+| Use imported options in Quick Pick | Imported restaurants can be selected. | Passed |
+| Use imported options in Guided Decision | Imported restaurants can enter a bracket. | Passed |
+| Add options manually after importing | Additional options can be added. | Passed |
+| Remove imported options | Imported options can be removed individually. | Passed |
+| Return to Discover | Original shortlist remains available. | Passed |
 
 The integration uses browser session storage to transfer the shortlist between pages.
 
