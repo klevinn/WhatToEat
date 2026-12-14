@@ -1,102 +1,120 @@
 # WhatToEat
 
-WhatToEat helps answer two related questions: **what is nearby, and where should we actually go?** Discover is for finding places to eat; Decide is for turning a list of possibilities into a choice.
+WhatToEat helps answer two questions: **what is nearby, and how do I choose?** Discover searches for nearby food places; Decide turns a shortlist—or a list you enter yourself—into one choice.
 
-Restaurant discovery alone does not always solve the last-mile problem: people can have several plausible options and still struggle to choose. Decide addresses that moment with two different levels of commitment: a one-step random pick or a guided elimination bracket.
+The project is built around a common meal-time problem: finding options is only half the work when several places sound good.
 
-## My Stand out Feature: Decide
+## Features
 
-Decide is a client-side feature for choosing from a user's own list of places. Add options, choose a decision method, and get to one result. It does not fetch restaurant data or require an account.
+- **Discover:** Search around a selected Singapore location or your current location. Choose a search radius and filter results by restaurants, cafes, fast food, food courts, or hawker centres.
+- **List and map:** Browse results as cards or on a Leaflet map. Selecting a card highlights its map marker; selecting a marker can take you back to its card on mobile.
+- **Shortlist:** Save places across searches and remove them when plans change. The shortlist is stored in browser `sessionStorage`.
+- **Discover-to-Decide handoff:** Send shortlisted place names to Decide without re-entering them. Decide imports the list from a one-time `sessionStorage` handoff.
+- **Quick Pick:** Randomly choose one item from a list.
+- **Guided Decision:** Resolve an elimination bracket by choosing each winner yourself, or let the app resolve the matchups at random. Manual mode supports undo; random mode supports skipping animation waits and replaying the bracket.
+- **Information pages:** Privacy Policy and Terms of Use are available from the shared footer.
 
-### Options and decision methods
+No sign-in flow is implemented. Decide's active options and bracket live in page state and are not restored after a reload.
 
-- **Add and remove options.** Input is trimmed, empty values are ignored, and duplicates are prevented without regard to letter case. Each option is limited to 80 characters. There is no separate maximum option count.
-- **Quick Pick.** Selects one item at random from the list and presents it as the result. Users can pick again without rebuilding their list.
-- **Guided Decision — Manual.** Presents one matchup at a time; the user selects which option advances. An Undo action restores the previous bracket state.
-- **Guided Decision — Random.** Resolves each eligible matchup automatically, showing the active matchup and winner as it proceeds. The user can skip the animation delays or replay the bracket with a newly generated draw.
+## How it works
 
-Guided Decision requires at least two options; Quick Pick requires one. The setup, bracket, and result stages keep list editing and method selection separate from making and reviewing a decision. Exiting a bracket returns to setup and preserves the option list.
+1. On the home page, choose **Discover** to search or **Decide** to start with your own options.
+2. In Discover, select a suggested Singapore location or grant browser location access, set a radius, and search. Typed location suggestions use OneMap; restaurant results come from OpenStreetMap data services, and hawker-centre data comes from OneMap.
+3. Review results in the list or map and add places to your shortlist. The shortlist remains available across Discover searches in the same browser tab session.
+4. Choose **Decide where to eat** to import the shortlisted names. Select Quick Pick or Guided Decision, then review the result.
 
-### How it is implemented
+The Discover page fetches supported categories together and applies category chips to the returned results in the browser. Provider outages can therefore produce partial results; the interface displays a notice when a source is unavailable.
 
-The feature lives in [`src/app/decide/page.tsx`](src/app/decide/page.tsx) as a React client page, with its presentation rules in [`src/app/decide/decide.module.css`](src/app/decide/decide.module.css). There is no separate Decide API or persistence layer.
+## Technology
 
-Options are represented as `{ id, name }` values. IDs are generated with `crypto.randomUUID()`, so duplicate names remain distinct records only if they pass the case-insensitive name check.
+- **Next.js 16 App Router**, **React 19**, and **TypeScript**
+- **CSS Modules** for page-specific styling and **Tailwind CSS 4** in the global stylesheet
+- **Leaflet** and **React Leaflet** for the Discover map
+- **Zod** for Discover API request validation
+- **ESLint** for linting
+- **OneMap** for Singapore location search and hawker-centre data; **OpenStreetMap** data services for other food categories and OpenStreetMap tile servers for the map
 
-The bracket is stored as rounds of matches. A match tracks two participant slots, its winner and loser, and a `pending`, `complete`, or `bye` status. Later rounds begin with empty participant slots:
+## Project structure
 
 ```text
-BracketRound[]
-  └─ matches[]
-       ├─ participantA / participantB
-       ├─ winner / loser
-       └─ status: pending | complete | bye
+src/
+  app/                 Home, Discover, Decide, Privacy, Terms, and API routes
+  components/          Shared navigation/footer and the Discover map
+  lib/discover/        Providers, validation, normalization, filtering, and search
+docs/
+  TESTING.md           Manual test cases and recorded test status
+scripts/
+  provider-validation/ Provider inspection and comparison utilities
+public/                Static assets
 ```
 
-`createBracket` shuffles the options, calculates the next power-of-two bracket size, and derives the number of byes. It builds first-round matchups and placeholder matches for later rounds. Bye winners are placed into their next-round slots immediately. Matchups and participant sides are shuffled as well, so the input order does not determine the bracket layout.
+## Setup
 
-`findNextMatch` scans rounds in order for a pending match with two participants. `resolveMatch` copies the rounds and matches, records the winner and loser, marks the match complete, and places the winner into the corresponding slot in the next round. The final match winner is the champion. Completed matches are counted separately from byes to calculate progress.
+### Requirements
 
-Manual and random mode share this bracket representation and match-resolution function. Manual mode resolves one match in response to a user choice and stores the prior rounds in a history stack; Undo restores the latest snapshot. Random mode runs the same resolution step in a loop, choosing one of the two participants with `Math.random()`. After all matches have resolved, the result stage shows the champion. Replay calls bracket generation again, producing a fresh shuffle and new random outcomes.
+- Node.js **20.9.0 or later** (the installed Next.js version's minimum)
+- npm
+- OneMap credentials to use typed location search and OneMap-backed results
 
-The random loop uses short waits to reveal each active matchup and winner. A skip flag bypasses animation waits as the loop proceeds; if a wait is already underway, it finishes before the next step checks the flag. A run ID is checked before and after those waits and before finalizing. Exiting increments the ID, invalidating an older run so it cannot update the new setup session.
-
-React state holds the option list, selected method and bracket mode, current stage, rounds, manual undo history, and animation status. This keeps the current decision session in the page; a reload does not restore it.
-
-### Engineering considerations
-
-- **Uneven bracket sizes:** Padding to a power of two gives every round a predictable shape. Byes are represented as first-round matches with a single participant and are advanced before users begin choosing.
-- **Consistent progression:** Manual and random modes use the same `resolveMatch` path, so winner recording and next-round slot assignment stay aligned.
-- **Undo without mutating earlier state:** Resolution copies the round and match arrays before updating a result. Manual mode retains those prior round snapshots for one-step-at-a-time undo, including undoing the final decision.
-- **Async session changes:** Random resolution checks a run ID around waits. Exiting invalidates the run before resetting the visible state, preventing an old loop from writing results into a new setup.
-- **Animation versus completion:** Skipping bypasses subsequent reveal waits but does not interrupt a timeout already in progress. This keeps the resolution loop sequential while allowing users to move through the remaining bracket faster.
-
-This feature illustrates why interactive UI state benefits from an explicit data model: the same matchup needs to be represented consistently in the active view, bracket overview, progress count, and final result.
-
-### Possible next steps
-
-Possible future work—not implemented—could include a Discover-to-Decide handoff, saved decision history, other decision mechanisms, or richer restaurant filters. Each would need its own product and state-persistence decisions.
-
-## Technical stack
-
-| Technology | Use in this project |
-| --- | --- |
-| Next.js 16 App Router | Application routes, including `/decide` and the separate Discover routes/API. |
-| React 19 | Client-side interactive views and state. Decide is a client component. |
-| TypeScript | Types for Decide options, stages, match statuses, rounds, and active matchups. |
-| CSS Modules | Scoped Decide page styling and responsive layouts. |
-| Tailwind CSS 4 | Imported by the shared global stylesheet; Decide's page-specific layout is implemented with its CSS Module. |
-
-Decide does not depend on additional third-party runtime libraries. Other dependencies in `package.json`, such as Leaflet and Zod, are used by other parts of the application rather than this feature.
-
-## Getting started
-
-### Prerequisites
-
-- Node.js compatible with the installed Next.js version.
-- npm.
-
-### Install and run
+Install the locked dependencies:
 
 ```bash
-npm install
+npm ci
+```
+
+### Environment variables
+
+Create `.env.local` in the repository root for OneMap-backed Discover features:
+
+```dotenv
+ONEMAP_EMAIL=your-onemap-email
+ONEMAP_PASSWORD=your-onemap-password
+```
+
+`OVERPASS_URL` is optional. Set it only to use a different Overpass-compatible endpoint; when unset or empty, the app uses its configured default. Do not commit credentials.
+
+Without valid OneMap credentials, typed location suggestions and OneMap-backed hawker-centre results will be unavailable. OpenStreetMap results may still be returned when that provider is available.
+
+## Run the application
+
+Start the development server:
+
+```bash
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000), then visit `/decide`.
+Open [http://localhost:3000](http://localhost:3000). The main routes are `/`, `/discover`, `/decide`, `/privacy`, and `/terms`.
 
-Decide itself requires no environment variables. The separate Discover feature uses `ONEMAP_EMAIL` and `ONEMAP_PASSWORD` for OneMap authentication. `OVERPASS_URL` can optionally override the Overpass endpoint; otherwise the application uses its configured default. Put any needed values in a local `.env.local` file and do not commit credentials.
+To run a production build locally:
 
-### Available npm scripts
+```bash
+npm run build
+npm run start
+```
+
+## Scripts and testing
 
 | Command | Purpose |
 | --- | --- |
-| `npm run dev` | Start the development server. |
+| `npm run dev` | Start the Next.js development server. |
 | `npm run lint` | Run ESLint. |
 | `npm run build` | Create a production build. |
-| `npm run start` | Start the production server after building. |
+| `npm run start` | Serve the production build. |
 
-## Learning more
+There is no automated test script or tracked application test suite in the repository. Use [`docs/TESTING.md`](docs/TESTING.md) for the manual regression checklist. Its Passed statuses are retained historical records from the previous documentation, not results from a new test run.
 
-- [Next.js documentation](https://nextjs.org/docs)
-- [React documentation](https://react.dev/learn)
+## Known limitations
+
+- Typed location search and OneMap's hawker-centre dataset are Singapore-specific.
+- Restaurant coverage, map details, and service availability depend on third-party data providers. Confirm important details with the restaurant.
+- Discover returns a maximum of 50 results per search.
+- The shortlist uses browser `sessionStorage`; Decide's options and active decision are in-memory and reset when the page is reloaded.
+- Map tiles are requested by the browser from OpenStreetMap tile servers. Location and search information is sent to the providers needed for the selected Discover features; see the [Privacy Policy](/privacy).
+- Automated behavior tests, accessibility checks, and cross-browser test results are not currently documented.
+
+## Possible next steps
+
+- Add automated tests for the provider and decision flows, plus browser-level coverage for the main journey.
+- Verify keyboard, screen-reader, and reduced-motion behavior across the interactive pages.
+- Decide whether Decide options should be restorable after leaving or reloading the page.
+- Add repeatable checks for provider outages, incomplete results, and location-permission failures.
