@@ -1,9 +1,8 @@
+
 import { NextRequest } from "next/server";
 import { oneMapGet } from "@/lib/discover/providers/onemap-auth";
 
 const ONEMAP_SEARCH_URL = "https://www.onemap.gov.sg/api/common/elastic/search";
-
-const REQUEST_TIMEOUT_MS = 15_000;
 
 interface OneMapSearchResult {
     SEARCHVAL?: string;

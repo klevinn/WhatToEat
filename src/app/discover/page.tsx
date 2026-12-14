@@ -1,7 +1,8 @@
 
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { startTransition, useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
 import styles from "./discover.module.css";
 import type { RestaurantMapProps } from "@/components/discover/RestaurantMap";
@@ -128,6 +129,7 @@ function formatCategory(category: Category): string {
 }
 
 export default function DiscoverPage() {
+    const router = useRouter();
     const pageRef = useRef<HTMLElement>(null);
     const restaurantCardRefs = useRef<Record<string, HTMLElement | null>>({});
     const shouldScrollToCard = useRef(false);
@@ -174,7 +176,9 @@ export default function DiscoverPage() {
                 const parsed: unknown = JSON.parse(stored);
 
                 if (Array.isArray(parsed)) {
-                    setShortlist(parsed as Restaurant[]);
+                    startTransition(() => {
+                        setShortlist(parsed as Restaurant[]);
+                    });
                 }
             }
         } catch {
@@ -241,8 +245,6 @@ export default function DiscoverPage() {
     // Fetch location suggestions as the user types.
     useEffect(() => {
         if (location.trim().length < 2 || selectedLocation) {
-            setSuggestions([]);
-            setSuggestionsLoading(false);
             return;
         }
 
@@ -285,6 +287,8 @@ export default function DiscoverPage() {
     function handleLocationChange(value: string) {
         setLocation(value);
         setSelectedLocation(null);
+        setSuggestions([]);
+        setSuggestionsLoading(false);
         setShowSuggestions(true);
         setLocationError("");
     }
@@ -436,7 +440,7 @@ export default function DiscoverPage() {
                 DECIDE_IMPORT_STORAGE_KEY,
                 JSON.stringify(payload),
             );
-            window.location.assign("/decide");
+            router.push("/decide");
         } catch {
             setSearchError(
                 "Unable to open Decide right now. Please check your browser storage settings.",
@@ -555,16 +559,19 @@ export default function DiscoverPage() {
                                 placeholder="Enter a location in Singapore"
                                 autoComplete="off"
                                 aria-label="Search location"
+                                role="combobox"
                                 aria-autocomplete="list"
                                 aria-expanded={
                                     showSuggestions && suggestions.length > 0
                                 }
+                                aria-controls="location-suggestions"
                             />
 
                             {showSuggestions &&
                                 !selectedLocation &&
                                 location.trim().length >= 2 && (
                                     <div
+                                        id="location-suggestions"
                                         className={styles.suggestions}
                                         role="listbox"
                                     >

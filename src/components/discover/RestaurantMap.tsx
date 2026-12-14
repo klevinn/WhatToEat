@@ -88,17 +88,19 @@ function FitMapToResults({
         [restaurants],
     );
 
+    const centerLatitude = center.latitude;
+    const centerLongitude = center.longitude;
+    const centerIsValid = isValidCoordinates(center);
+
     const updateMap = useCallback(() => {
         const container = map.getContainer();
 
-        // Ignore callbacks for a map container that has been removed.
         if (!container.isConnected) {
             return;
         }
 
         const dimensions = container.getBoundingClientRect();
 
-        // The map can be hidden on mobile while List view is active.
         if (dimensions.width === 0 || dimensions.height === 0) {
             return;
         }
@@ -132,8 +134,8 @@ function FitMapToResults({
                 ),
             );
 
-            if (isValidCoordinates(center)) {
-                bounds.extend([center.latitude, center.longitude]);
+            if (centerIsValid) {
+                bounds.extend([centerLatitude, centerLongitude]);
             }
 
             map.fitBounds(bounds, {
@@ -143,15 +145,16 @@ function FitMapToResults({
             return;
         }
 
-        if (isValidCoordinates(center)) {
+        if (centerIsValid) {
             map.setView(
-                [center.latitude, center.longitude],
+                [centerLatitude, centerLongitude],
                 15,
             );
         }
     }, [
-        center.latitude,
-        center.longitude,
+        centerIsValid,
+        centerLatitude,
+        centerLongitude,
         map,
         selectedRestaurantId,
         validRestaurants,
@@ -175,7 +178,6 @@ function FitMapToResults({
                 return;
             }
 
-            // Keep at most one pending update.
             if (animationFrameId !== null) {
                 window.cancelAnimationFrame(animationFrameId);
             }

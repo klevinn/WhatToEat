@@ -3,6 +3,7 @@
 
 import {
     FormEvent,
+    startTransition,
     useEffect,
     useRef,
     useState,
@@ -19,11 +20,6 @@ type DecisionOption = {
 };
 
 const DECIDE_IMPORT_STORAGE_KEY = "whattheate:decide-import:v1";
-
-type DecideImportPayload = {
-    version: 1;
-    options: DecisionOption[];
-};
 
 type MatchStatus = "pending" | "complete" | "bye";
 
@@ -363,7 +359,9 @@ export default function DecidePage() {
                 });
             }
 
-            setOptions(importedOptions);
+            startTransition(() => {
+                setOptions(importedOptions);
+            });
         } catch {
             // Decide remains usable even if the import cannot be read.
         } finally {

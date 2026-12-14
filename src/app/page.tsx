@@ -1,5 +1,7 @@
+
 "use client";
 
+import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import styles from "./styles/page.module.css";
 
@@ -326,9 +328,13 @@ export default function HomePage() {
           </div>
 
           <div className={`${styles.walkthroughImage} ${styles.reveal}`}>
-            <img
+            <Image
               src={foodImages.walkthrough}
               alt="A beautifully arranged restaurant dining table"
+              width={1800}
+              height={1200}
+              unoptimized
+              sizes="(max-width: 640px) 100vw, 50vw"
             />
           </div>
         </div>

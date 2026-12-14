@@ -1,7 +1,4 @@
-import type {
-  ProviderSearchInput,
-  RestaurantProvider,
-} from "./provider.interface";
+import type { RestaurantProvider } from "./provider.interface";
 import { oneMapGet } from "./onemap-auth";
 
 export type OneMapRecord = Record<string, unknown>;
@@ -136,7 +133,7 @@ async function getHawkerCentres(): Promise<OneMapRecord[]> {
 export class OneMapProvider implements RestaurantProvider<OneMapRecord> {
   readonly name = "onemap" as const;
 
-  async searchNearby(_input: ProviderSearchInput): Promise<OneMapRecord[]> {
+  async searchNearby(): Promise<OneMapRecord[]> {
     return getHawkerCentres();
   }
 }
