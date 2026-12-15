@@ -6,9 +6,9 @@ import {
   resolveMatch,
   getChampion,
   getCompletedMatchCount,
-} from "./bracket";
+} from "../bracket";
 
-import type { DecisionOption } from "./bracket";
+import type { DecisionOption } from "../bracket";
 
 function createOptions(count: number): DecisionOption[] {
   return Array.from({ length: count }, (_, index) => ({
