@@ -87,9 +87,7 @@ export async function discoverNearby(request: DiscoverRequest) {
       ? osmProvider.searchNearby(searchInput)
       : Promise.resolve(null),
 
-    shouldRunOneMap
-      ? oneMapProvider.searchNearby(searchInput)
-      : Promise.resolve(null),
+    shouldRunOneMap ? oneMapProvider.searchNearby() : Promise.resolve(null),
   ]);
 
   const providerStatuses: Record<"osm" | "onemap", ProviderStatus> = {

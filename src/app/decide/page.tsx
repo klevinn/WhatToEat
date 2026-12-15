@@ -8,264 +8,27 @@ import {
     useRef,
     useState,
 } from "react";
+
+import {
+    createBracket,
+    findNextMatch,
+    resolveMatch,
+    getChampion,
+    getCompletedMatchCount,
+} from "@/lib/decide/bracket";
+
+import type {
+    DecisionOption,
+    BracketRound,
+} from "@/lib/decide/bracket";
+
 import styles from "./decide.module.css";
 
 type DecisionMethod = "quick-pick" | "guided";
 type BracketMode = "manual" | "random";
 type PageStage = "setup" | "bracket" | "result";
 
-type DecisionOption = {
-    id: string;
-    name: string;
-};
-
 const DECIDE_IMPORT_STORAGE_KEY = "whattheate:decide-import:v1";
-
-type MatchStatus = "pending" | "complete" | "bye";
-
-type BracketMatch = {
-    id: string;
-    participantA: DecisionOption | null;
-    participantB: DecisionOption | null;
-    winner: DecisionOption | null;
-    loser: DecisionOption | null;
-    status: MatchStatus;
-};
-
-type BracketRound = {
-    title: string;
-    matches: BracketMatch[];
-};
-
-type ActiveMatch = {
-    roundIndex: number;
-    matchIndex: number;
-    match: BracketMatch;
-};
-
-function shuffle<T>(items: T[]): T[] {
-    const result = [...items];
-
-    for (let i = result.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-
-        [result[i], result[j]] = [result[j], result[i]];
-    }
-
-    return result;
-}
-
-function getRoundTitle(
-    roundIndex: number,
-    totalRounds: number
-): string {
-    const roundsRemaining = totalRounds - roundIndex;
-
-    if (roundsRemaining === 1) return "Final";
-    if (roundsRemaining === 2) return "Semi-finals";
-    if (roundsRemaining === 3) return "Quarter-finals";
-
-    return `Round ${roundIndex + 1}`;
-}
-
-function createBracket(
-    options: DecisionOption[]
-): BracketRound[] {
-    const shuffledOptions = shuffle(options);
-
-    const bracketSize = 2 ** Math.ceil(
-        Math.log2(shuffledOptions.length)
-    );
-
-    const firstRoundMatchCount = bracketSize / 2;
-    const byeCount = bracketSize - shuffledOptions.length;
-
-    const byeOptions = shuffledOptions.slice(0, byeCount);
-    const playingOptions = shuffledOptions.slice(byeCount);
-
-    const firstRoundMatches: BracketMatch[] = [];
-
-    for (let i = 0; i < playingOptions.length; i += 2) {
-        firstRoundMatches.push({
-            id: `r0m${firstRoundMatches.length}`,
-            participantA: playingOptions[i],
-            participantB: playingOptions[i + 1],
-            winner: null,
-            loser: null,
-            status: "pending",
-        });
-    }
-
-    byeOptions.forEach((option) => {
-        firstRoundMatches.push({
-            id: `r0m${firstRoundMatches.length}`,
-            participantA: option,
-            participantB: null,
-            winner: option,
-            loser: null,
-            status: "bye",
-        });
-    });
-
-    const shuffledMatches = shuffle(firstRoundMatches).map(
-        (match, index) => {
-            const reverse = Math.random() < 0.5;
-
-            return {
-                ...match,
-                id: `r0m${index}`,
-                participantA: reverse
-                    ? match.participantB
-                    : match.participantA,
-                participantB: reverse
-                    ? match.participantA
-                    : match.participantB,
-            };
-        }
-    );
-
-    const totalRounds = Math.log2(bracketSize);
-
-    const rounds: BracketRound[] = [
-        {
-            title: getRoundTitle(0, totalRounds),
-            matches: shuffledMatches,
-        },
-    ];
-
-    let previousMatchCount = firstRoundMatchCount;
-
-    for (let roundIndex = 1; roundIndex < totalRounds; roundIndex++) {
-        const matchCount = previousMatchCount / 2;
-
-        rounds.push({
-            title: getRoundTitle(roundIndex, totalRounds),
-            matches: Array.from({ length: matchCount }, (_, index) => ({
-                id: `r${roundIndex}m${index}`,
-                participantA: null,
-                participantB: null,
-                winner: null,
-                loser: null,
-                status: "pending",
-            })),
-        });
-
-        previousMatchCount = matchCount;
-    }
-
-    // Automatically advance first-round byes.
-    if (rounds.length > 1) {
-        rounds[0].matches.forEach((match, matchIndex) => {
-            if (match.status !== "bye" || !match.winner) return;
-
-            const nextMatchIndex = Math.floor(matchIndex / 2);
-            const nextSlot =
-                matchIndex % 2 === 0
-                    ? "participantA"
-                    : "participantB";
-
-            rounds[1].matches[nextMatchIndex][nextSlot] = match.winner;
-        });
-    }
-
-    return rounds;
-}
-
-function findNextMatch(
-    rounds: BracketRound[]
-): ActiveMatch | null {
-    for (
-        let roundIndex = 0;
-        roundIndex < rounds.length;
-        roundIndex++
-    ) {
-        for (
-            let matchIndex = 0;
-            matchIndex < rounds[roundIndex].matches.length;
-            matchIndex++
-        ) {
-            const match = rounds[roundIndex].matches[matchIndex];
-
-            if (
-                match.status === "pending" &&
-                match.participantA &&
-                match.participantB
-            ) {
-                return {
-                    roundIndex,
-                    matchIndex,
-                    match,
-                };
-            }
-        }
-    }
-
-    return null;
-}
-
-function resolveMatch(
-    currentRounds: BracketRound[],
-    roundIndex: number,
-    matchIndex: number,
-    winner: DecisionOption
-): BracketRound[] {
-    const rounds = currentRounds.map((round) => ({
-        ...round,
-        matches: round.matches.map((match) => ({ ...match })),
-    }));
-
-    const match = rounds[roundIndex].matches[matchIndex];
-
-    if (!match.participantA || !match.participantB) {
-        return currentRounds;
-    }
-
-    const loser =
-        match.participantA.id === winner.id
-            ? match.participantB
-            : match.participantA;
-
-    match.winner = winner;
-    match.loser = loser;
-    match.status = "complete";
-
-    if (roundIndex < rounds.length - 1) {
-        const nextMatchIndex = Math.floor(matchIndex / 2);
-
-        const nextSlot =
-            matchIndex % 2 === 0
-                ? "participantA"
-                : "participantB";
-
-        rounds[roundIndex + 1].matches[nextMatchIndex][nextSlot] =
-            winner;
-    }
-
-    return rounds;
-}
-
-function getChampion(
-    rounds: BracketRound[]
-): DecisionOption | null {
-    if (rounds.length === 0) return null;
-
-    const finalRound = rounds[rounds.length - 1];
-
-    return finalRound.matches[0]?.winner ?? null;
-}
-
-function getCompletedMatchCount(
-    rounds: BracketRound[]
-): number {
-    return rounds.reduce(
-        (total, round) =>
-            total +
-            round.matches.filter(
-                (match) => match.status === "complete"
-            ).length,
-        0
-    );
-}
 
 function wait(milliseconds: number): Promise<void> {
     return new Promise((resolve) => {
@@ -615,65 +378,73 @@ export default function DecidePage() {
                     }`}
             >
                 <div className={styles.overviewHeading}>
-                    <h2 className={styles.overviewTitle}>
-                        Tournament bracket
-                    </h2>
+                    <div>
+                        <p className={styles.eyebrow}>
+                            THE BIG PICTURE
+                        </p>
 
-                    <span className={styles.overviewHint}>
-                        {completedMatches} / {totalMatches} matchups completed
+                        <h2 className={styles.overviewTitle}>
+                            Your bracket
+                        </h2>
+                    </div>
+
+                    <span className={styles.overviewCount}>
+                        {completedMatches} / {totalMatches} decisions
                     </span>
                 </div>
 
-                <div className={styles.bracketRounds}>
-                    {rounds.map((round) => (
-                        <div className={styles.bracketRound} key={round.title}>
-                            <h3 className={styles.bracketRoundTitle}>
+                <div className={styles.roundsOverview}>
+                    {rounds.map((round, roundIndex) => (
+                        <div
+                            className={styles.overviewRound}
+                            key={roundIndex}
+                        >
+                            <h3 className={styles.overviewRoundTitle}>
                                 {round.title}
                             </h3>
 
-                            {round.matches.map((match) => {
-                                const isCurrent =
-                                    activeMatch?.match.id === match.id ||
-                                    currentRandomMatchId === match.id;
-
-                                return (
+                            <div className={styles.overviewMatches}>
+                                {round.matches.map((match) => (
                                     <div
-                                        className={styles.bracketPair}
+                                        className={styles.overviewMatch}
                                         key={match.id}
                                     >
-                                        {[match.participantA, match.participantB].map(
-                                            (participant, slotIndex) => {
-                                                const isWinner =
-                                                    participant !== null &&
-                                                    match.winner?.id === participant.id;
+                                        <div
+                                            className={`${styles.overviewParticipant} ${match.winner?.id === match.participantA?.id
+                                                ? styles.overviewWinner
+                                                : ""
+                                                }`}
+                                        >
+                                            <span>
+                                                {match.participantA?.name ?? "TBD"}
+                                            </span>
 
-                                                const isEliminated =
-                                                    participant !== null &&
-                                                    match.loser?.id === participant.id;
+                                            {match.winner?.id === match.participantA?.id && (
+                                                <span className={styles.winnerIndicator}>
+                                                    ✓
+                                                </span>
+                                            )}
+                                        </div>
 
-                                                const isPending = participant === null;
+                                        <div
+                                            className={`${styles.overviewParticipant} ${match.winner?.id === match.participantB?.id
+                                                ? styles.overviewWinner
+                                                : ""
+                                                }`}
+                                        >
+                                            <span>
+                                                {match.participantB?.name ?? "TBD"}
+                                            </span>
 
-                                                return (
-                                                    <div
-                                                        className={styles.bracketEntry}
-                                                        key={`${match.id}-${slotIndex}`}
-                                                        data-winner={isWinner}
-                                                        data-eliminated={isEliminated}
-                                                        data-current={isCurrent}
-                                                        data-pending={isPending}
-                                                    >
-                                                        {participant?.name ?? "Awaiting winner"}
-                                                        {match.status === "bye" &&
-                                                            slotIndex === 1
-                                                            ? " — BYE"
-                                                            : ""}
-                                                    </div>
-                                                );
-                                            }
-                                        )}
+                                            {match.winner?.id === match.participantB?.id && (
+                                                <span className={styles.winnerIndicator}>
+                                                    ✓
+                                                </span>
+                                            )}
+                                        </div>
                                     </div>
-                                );
-                            })}
+                                ))}
+                            </div>
                         </div>
                     ))}
                 </div>
@@ -683,28 +454,36 @@ export default function DecidePage() {
 
     function renderProgress() {
         return (
-            <div className={styles.progressSection}>
-                <div className={styles.progressTop}>
-                    <span>
-                        {completedMatches} of {totalMatches} matchups completed
+            <section className={styles.progressSection}>
+                <div className={styles.progressHeading}>
+                    <span className={styles.progressLabel}>
+                        BRACKET PROGRESS
                     </span>
 
-                    <span>{progress}%</span>
+                    <span className={styles.progressValue}>
+                        {progress}%
+                    </span>
                 </div>
 
-                <div
-                    className={styles.progressTrack}
-                    role="progressbar"
-                    aria-valuenow={progress}
-                    aria-valuemin={0}
-                    aria-valuemax={100}
-                >
+                <div className={styles.progressTrack}>
                     <div
                         className={styles.progressFill}
                         style={{ width: `${progress}%` }}
                     />
                 </div>
-            </div>
+
+                <div className={styles.progressDetails}>
+                    <span>
+                        {completedMatches} of {totalMatches} decisions made
+                    </span>
+
+                    {isResolving && (
+                        <span className={styles.progressStatus}>
+                            {isSkipping ? "Finishing up..." : "Deciding..."}
+                        </span>
+                    )}
+                </div>
+            </section>
         );
     }
 
@@ -714,108 +493,107 @@ export default function DecidePage() {
         const { match } = activeMatch;
 
         const isRandom = bracketMode === "random";
-        const isCurrentRandomMatch =
-            currentRandomMatchId === match.id;
 
         return (
-            <section
-                className={`${styles.matchupSection} ${isRandom ? styles.randomMatchupSection : ""
-                    }`}
-            >
-                <h2 className={styles.matchupHeading}>
-                    {isResolving
-                        ? "Let's see what fate decides."
-                        : "Which one stays?"}
-                </h2>
+            <section className={styles.matchupSection}>
+                <div className={styles.matchupHeading}>
+                    <p className={styles.eyebrow}>
+                        {isRandom ? "LET CHANCE DECIDE" : "MAKE YOUR CHOICE"}
+                    </p>
 
-                <div className={styles.matchupCards}>
+                    <h2 className={styles.matchupTitle}>
+                        Which would you rather have?
+                    </h2>
+                </div>
+
+                <div
+                    className={`${styles.matchupCards} ${isRandom ? styles.randomMatchupCards : ""
+                        }`}
+                >
                     <button
-                        className={`${styles.matchupCard} ${isCurrentRandomMatch ? styles.randomWinner : ""
+                        className={`${styles.matchupCard} ${currentRandomMatchId === match.id && isRandom
+                            ? styles.activeRandomMatch
+                            : ""
                             }`}
                         type="button"
-                        disabled={isRandom || isResolving}
-                        onClick={() => chooseWinner(match.participantA!)}
+                        disabled={isResolving}
+                        onClick={() => {
+                            if (match.participantA) {
+                                chooseWinner(match.participantA);
+                            }
+                        }}
                     >
-                        <span className={styles.matchupCardLabel}>
-                            Option A
+                        <span className={styles.matchupOptionLabel}>
+                            OPTION A
                         </span>
 
-                        <h3 className={styles.matchupOptionName}>
+                        <span className={styles.matchupOptionName}>
                             {match.participantA?.name}
-                        </h3>
+                        </span>
 
-                        <span className={styles.matchupCardHint}>
-                            {isRandom
-                                ? "Awaiting random selection"
-                                : "Select to advance"}
+                        <span className={styles.matchupChoose}>
+                            {isRandom ? " " : "Choose this"}
                         </span>
                     </button>
 
-                    <span className={styles.versus}>vs</span>
+                    <span className={styles.matchupVersus}>
+                        OR
+                    </span>
 
                     <button
-                        className={`${styles.matchupCard} ${isCurrentRandomMatch ? styles.randomWinner : ""
+                        className={`${styles.matchupCard} ${currentRandomMatchId === match.id && isRandom
+                            ? styles.activeRandomMatch
+                            : ""
                             }`}
                         type="button"
-                        disabled={isRandom || isResolving}
-                        onClick={() => chooseWinner(match.participantB!)}
+                        disabled={isResolving}
+                        onClick={() => {
+                            if (match.participantB) {
+                                chooseWinner(match.participantB);
+                            }
+                        }}
                     >
-                        <span className={styles.matchupCardLabel}>
-                            Option B
+                        <span className={styles.matchupOptionLabel}>
+                            OPTION B
                         </span>
 
-                        <h3 className={styles.matchupOptionName}>
+                        <span className={styles.matchupOptionName}>
                             {match.participantB?.name}
-                        </h3>
+                        </span>
 
-                        <span className={styles.matchupCardHint}>
-                            {isRandom
-                                ? "Awaiting random selection"
-                                : "Select to advance"}
+                        <span className={styles.matchupChoose}>
+                            {isRandom ? " " : "Choose this"}
                         </span>
                     </button>
                 </div>
 
-                {isRandom && isResolving && (
-                    <p
-                        className={styles.randomStatus}
-                        data-active="true"
-                    >
-                        {isSkipping
-                            ? "Finishing the remaining matchups..."
-                            : "Randomly deciding the winner..."}
-                    </p>
-                )}
+                {isResolving && (
+                    <div className={styles.randomStatus}>
+                        <p>
+                            {isSkipping
+                                ? "Finishing the remaining matches..."
+                                : "Letting chance decide..."}
+                        </p>
 
-                <div className={styles.matchupControls}>
-                    <button
-                        className={styles.undoButton}
-                        type="button"
-                        disabled={history.length === 0 || isResolving}
-                        onClick={undoLastDecision}
-                    >
-                        ← Undo
-                    </button>
-
-                    <span className={styles.controlHint}>
-                        {isRandom
-                            ? "The bracket resolves automatically."
-                            : "Choose the option you'd prefer to keep."}
-                    </span>
-
-                    {isRandom ? (
                         <button
-                            className={styles.secondaryButton}
+                            className={styles.skipButton}
                             type="button"
-                            disabled={!isResolving}
                             onClick={skipRandomAnimation}
                         >
                             Skip animation
                         </button>
-                    ) : (
-                        <span />
-                    )}
-                </div>
+                    </div>
+                )}
+
+                {!isResolving && history.length > 0 && (
+                    <button
+                        className={styles.undoButton}
+                        type="button"
+                        onClick={undoLastDecision}
+                    >
+                        ← Undo previous decision
+                    </button>
+                )}
             </section>
         );
     }
@@ -830,65 +608,48 @@ export default function DecidePage() {
 
         return (
             <section className={styles.resultSection}>
-                <p className={styles.resultEyebrow}>
-                    {method === "quick-pick"
-                        ? "QUICK PICK"
-                        : "THE DECISION IS MADE"}
-                </p>
+                <div className={styles.resultContent}>
+                    <p className={styles.eyebrow}>
+                        WHATTOEAT / THE DECISION IS MADE
+                    </p>
 
-                <h2 className={styles.resultHeading}>
-                    You&apos;re going with...
-                </h2>
+                    <h1 className={styles.resultTitle}>
+                        <AnimatedLetters text="It's settled." />
+                    </h1>
 
-                <p className={styles.resultWinner}>
-                    {winner.name}
-                </p>
+                    <p className={styles.resultSubtitle}>
+                        Your next meal is...
+                    </p>
 
-                <p className={styles.resultDescription}>
-                    {method === "quick-pick"
-                        ? "Randomly selected from your list. No overthinking necessary."
-                        : "The bracket has spoken. It's time to settle on this choice."}
-                </p>
+                    <div className={styles.winnerCard}>
+                        <span className={styles.winnerLabel}>
+                            THE WINNER
+                        </span>
 
-                <div className={styles.resultActions}>
-                    {method === "guided" && bracketMode === "manual" && (
+                        <h2 className={styles.winnerName}>
+                            {winner.name}
+                        </h2>
+                    </div>
+
+                    <div className={styles.resultActions}>
                         <button
-                            className={styles.secondaryButton}
+                            className={styles.primaryButton}
                             type="button"
-                            disabled={history.length === 0}
-                            onClick={undoLastDecision}
+                            onClick={exitBracket}
                         >
-                            ← Undo last decision
+                            Back to options
                         </button>
-                    )}
 
-                    {method === "guided" && bracketMode === "random" && (
-                        <button
-                            className={styles.secondaryButton}
-                            type="button"
-                            onClick={restartBracket}
-                        >
-                            Replay bracket
-                        </button>
-                    )}
-
-                    {method === "quick-pick" && (
-                        <button
-                            className={styles.secondaryButton}
-                            type="button"
-                            onClick={startQuickPick}
-                        >
-                            Pick again
-                        </button>
-                    )}
-
-                    <button
-                        className={styles.primaryButton}
-                        type="button"
-                        onClick={exitBracket}
-                    >
-                        Start over
-                    </button>
+                        {method === "guided" && (
+                            <button
+                                className={styles.secondaryButton}
+                                type="button"
+                                onClick={restartBracket}
+                            >
+                                Try again
+                            </button>
+                        )}
+                    </div>
                 </div>
             </section>
         );
@@ -899,48 +660,53 @@ export default function DecidePage() {
             <div className={styles.container}>
                 {stage === "setup" && (
                     <>
-                        <header className={styles.intro}>
+                        <header className={styles.pageHeader}>
                             <p className={styles.eyebrow}>
                                 WHATTOEAT / DECIDE
                             </p>
 
-                            <h1 className={styles.heading}>
-                                <AnimatedLetters text="Let's settle" />
+                            <h1 className={styles.pageTitle}>
+                                <AnimatedLetters text="Let's figure out" />
                                 <br />
-                                <AnimatedLetters text="this." startDelay={450} />
+                                <AnimatedLetters text="what to eat." />
                             </h1>
 
-                            <p className={styles.description}>
-                                Too many options, not enough decisions.
-                                Bring your list and let&apos;s figure out where to eat.
+                            <p className={styles.pageSubtitle}>
+                                Add your options, then let us help you make
+                                the call.
                             </p>
                         </header>
 
-                        <div className={styles.content}>
+                        <div className={styles.setupLayout}>
                             <section className={styles.section}>
                                 <div className={styles.sectionHeading}>
-                                    <h2 className={styles.sectionTitle}>
-                                        Your options
-                                    </h2>
+                                    <div>
+                                        <p className={styles.eyebrow}>
+                                            YOUR OPTIONS
+                                        </p>
 
-                                    <span className={styles.sectionHint}>
-                                        {options.length} added
+                                        <h2 className={styles.sectionTitle}>
+                                            What are you considering?
+                                        </h2>
+                                    </div>
+
+                                    <span className={styles.optionCountBadge}>
+                                        {options.length}
                                     </span>
                                 </div>
 
                                 <form
-                                    className={styles.optionForm}
+                                    className={styles.addOptionForm}
                                     onSubmit={addOption}
                                 >
                                     <input
                                         className={styles.optionInput}
                                         type="text"
-                                        placeholder="Add somewhere to eat..."
                                         value={inputValue}
                                         onChange={(event) =>
                                             setInputValue(event.target.value)
                                         }
-                                        aria-label="Enter an option"
+                                        placeholder="e.g. Chicken rice"
                                         maxLength={80}
                                     />
 
@@ -949,12 +715,12 @@ export default function DecidePage() {
                                         type="submit"
                                         disabled={!inputValue.trim()}
                                     >
-                                        Add +
+                                        Add option
                                     </button>
                                 </form>
 
                                 {options.length > 0 ? (
-                                    <div className={styles.optionList}>
+                                    <div className={styles.optionsList}>
                                         {options.map((option) => (
                                             <div
                                                 className={styles.optionItem}
@@ -967,7 +733,9 @@ export default function DecidePage() {
                                                 <button
                                                     className={styles.removeButton}
                                                     type="button"
-                                                    onClick={() => removeOption(option.id)}
+                                                    onClick={() =>
+                                                        removeOption(option.id)
+                                                    }
                                                     aria-label={`Remove ${option.name}`}
                                                     title={`Remove ${option.name}`}
                                                 >

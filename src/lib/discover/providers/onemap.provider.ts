@@ -1,4 +1,6 @@
-import type { RestaurantProvider } from "./provider.interface";
+import type {
+  RestaurantProvider,
+} from "./provider.interface";
 import { oneMapGet } from "./onemap-auth";
 
 export type OneMapRecord = Record<string, unknown>;
