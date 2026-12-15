@@ -241,4 +241,58 @@ describe("removeDuplicateRestaurants", () => {
     expect(first).toEqual(originalFirst);
     expect(second).toEqual(originalSecond);
   });
+
+  it("does not merge restaurants with empty names", () => {
+    const first = createRestaurant({
+      name: "",
+      category: "restaurant",
+      location: { latitude: 1.3, longitude: 103.8 },
+    });
+
+    const second = createRestaurant({
+      name: "Orchard Cafe",
+      category: "restaurant",
+      location: { latitude: 1.3, longitude: 103.8 },
+    });
+
+    const result = removeDuplicateRestaurants([first, second]);
+
+    expect(result).toHaveLength(2);
+  });
+
+  it("does not merge restaurants whose names normalise to empty strings", () => {
+    const first = createRestaurant({
+      name: "!!!",
+      category: "restaurant",
+      location: { latitude: 1.3, longitude: 103.8 },
+    });
+
+    const second = createRestaurant({
+      name: "Orchard Cafe",
+      category: "restaurant",
+      location: { latitude: 1.3, longitude: 103.8 },
+    });
+
+    const result = removeDuplicateRestaurants([first, second]);
+
+    expect(result).toHaveLength(2);
+  });
+
+  it("does not fuzzy-match names shorter than two characters", () => {
+    const first = createRestaurant({
+      name: "A",
+      category: "restaurant",
+      location: { latitude: 1.3, longitude: 103.8 },
+    });
+
+    const second = createRestaurant({
+      name: "B",
+      category: "restaurant",
+      location: { latitude: 1.3, longitude: 103.8 },
+    });
+
+    const result = removeDuplicateRestaurants([first, second]);
+
+    expect(result).toHaveLength(2);
+  });
 });

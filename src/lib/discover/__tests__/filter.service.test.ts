@@ -170,4 +170,64 @@ describe("filterAndSortRestaurants", () => {
 
     expect(restaurants).toEqual(original);
   });
+
+  // Additional tests for category-diversity selection.
+
+  it("distributes remaining slots using square-root weighting", () => {
+    const options = [
+      createRestaurant("Restaurant A", "restaurant", 100),
+      createRestaurant("Restaurant B", "restaurant", 400),
+      createRestaurant("Restaurant C", "restaurant", 700),
+      createRestaurant("Restaurant D", "restaurant", 1_000),
+      createRestaurant("Cafe A", "cafe", 200),
+      createRestaurant("Cafe B", "cafe", 500),
+      createRestaurant("Fast Food A", "fast_food", 300),
+    ];
+
+    const result = filterAndSortRestaurants(options, {
+      radius: 2_000,
+      limit: 5,
+    });
+
+    expect(result.map((restaurant) => restaurant.name)).toEqual([
+      "Restaurant A",
+      "Cafe A",
+      "Fast Food A",
+      "Restaurant B",
+      "Cafe B",
+    ]);
+  });
+
+  it("prefers the closer restaurant when category scores are tied", () => {
+    const options = [
+      createRestaurant("Restaurant A", "restaurant", 100),
+      createRestaurant("Restaurant B", "restaurant", 500),
+      createRestaurant("Cafe A", "cafe", 200),
+      createRestaurant("Cafe B", "cafe", 300),
+    ];
+
+    const result = filterAndSortRestaurants(options, {
+      radius: 1_000,
+      limit: 3,
+    });
+
+    expect(result.map((restaurant) => restaurant.name)).toEqual([
+      "Restaurant A",
+      "Cafe A",
+      "Cafe B",
+    ]);
+  });
+
+  it("does not exceed the limit when there are more categories than available slots", () => {
+    const result = filterAndSortRestaurants(restaurants, {
+      radius: 1_000,
+      limit: 2,
+    });
+
+    expect(result).toHaveLength(2);
+    expect(result.map((restaurant) => restaurant.name)).toEqual([
+      "Restaurant A",
+      "Cafe A",
+    ]);
+  });
 });

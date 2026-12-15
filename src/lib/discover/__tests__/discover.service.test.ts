@@ -345,4 +345,36 @@ describe("discoverNearby", () => {
       "restaurant:orchard-cafe:1.301000:103.801000",
     );
   });
+
+  it("handles OSM rejection with a non-Error value", async () => {
+    const consoleError = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => {});
+
+    osmSearchNearby.mockRejectedValue("Unexpected OSM failure");
+    oneMapSearchNearby.mockResolvedValue([]);
+
+    await discoverNearby(baseRequest);
+
+    expect(consoleError).toHaveBeenCalledWith(
+      "OSM provider failed:",
+      "Unknown OSM error",
+    );
+  });
+
+  it("handles OneMap rejection with a non-Error value", async () => {
+    const consoleError = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => {});
+
+    osmSearchNearby.mockResolvedValue([]);
+    oneMapSearchNearby.mockRejectedValue("Unexpected OneMap failure");
+
+    await discoverNearby(baseRequest);
+
+    expect(consoleError).toHaveBeenCalledWith(
+      "OneMap provider failed:",
+      "Unknown OneMap error",
+    );
+  });
 });
