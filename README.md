@@ -1,6 +1,7 @@
+
 # WhatToEat
 
-WhatToEat helps answer two questions: **what is nearby, and how do I choose?** Discover searches for nearby food places; Decide turns a shortlist—or a list you enter yourself—into one choice.
+WhatToEat helps answer two questions: **what is nearby, and how do I choose?** Discover searches for nearby food places; Decide turns a shortlist, or a list you enter yourself, into one choice.
 
 The project is built around a common meal-time problem: finding options is only half the work when several places sound good.
 
@@ -31,6 +32,7 @@ The Discover page fetches supported categories together and applies category chi
 - **CSS Modules** for page-specific styling and **Tailwind CSS 4** in the global stylesheet
 - **Leaflet** and **React Leaflet** for the Discover map
 - **Zod** for Discover API request validation
+- **Vitest** for unit testing
 - **ESLint** for linting
 - **OneMap** for Singapore location search and hawker-centre data; **OpenStreetMap** data services for other food categories and OpenStreetMap tile servers for the map
 
@@ -40,7 +42,9 @@ The Discover page fetches supported categories together and applies category chi
 src/
   app/                 Home, Discover, Decide, Privacy, Terms, and API routes
   components/          Shared navigation/footer and the Discover map
-  lib/discover/        Providers, validation, normalization, filtering, and search
+  lib/discover/        Providers, validation, normalisation, filtering, and search
+  lib/decide/          Decision and bracket logic
+  ...
 docs/
   TESTING.md           Manual test cases and recorded test status
 scripts/
@@ -98,10 +102,41 @@ npm run start
 | --- | --- |
 | `npm run dev` | Start the Next.js development server. |
 | `npm run lint` | Run ESLint. |
+| `npm run typecheck` | Check TypeScript types. |
+| `npm run test` | Run the Vitest test suite once. |
+| `npm run test:watch` | Run Vitest in watch mode. |
+| `npm run test -- --coverage` | Run the tests and generate a coverage report. |
 | `npm run build` | Create a production build. |
 | `npm run start` | Serve the production build. |
 
-There is no automated test script or tracked application test suite in the repository. Use [`docs/TESTING.md`](docs/TESTING.md) for the manual regression checklist. Its Passed statuses are retained historical records from the previous documentation, not results from a new test run.
+### Test coverage
+
+The current test suite covers the core decision and restaurant discovery logic, including:
+
+- Bracket creation, match resolution, and winner selection.
+- Restaurant normalisation and validation.
+- Duplicate detection and merging.
+- Distance calculations and category filtering.
+- Restaurant discovery and provider failure handling.
+
+Latest recorded coverage:
+
+| Metric | Coverage |
+| --- | ---: |
+| Statements | 98.96% |
+| Branches | 94.5% |
+| Functions | 100% |
+| Lines | 98.9% |
+
+Coverage figures are from the current test run and may change as the project develops.
+
+### Continuous integration
+
+GitHub Actions runs the project checks automatically, including dependency installation, linting, type checking, tests, and a production build.
+
+The test suite uses mocked providers, so CI does not require live OneMap or OpenStreetMap API requests.
+
+For the manual regression checklist, see [`docs/TESTING.md`](docs/TESTING.md).
 
 ## Known limitations
 
@@ -110,11 +145,11 @@ There is no automated test script or tracked application test suite in the repos
 - Discover returns a maximum of 50 results per search.
 - The shortlist uses browser `sessionStorage`; Decide's options and active decision are in-memory and reset when the page is reloaded.
 - Map tiles are requested by the browser from OpenStreetMap tile servers. Location and search information is sent to the providers needed for the selected Discover features; see the [Privacy Policy](/privacy).
-- Automated behavior tests, accessibility checks, and cross-browser test results are not currently documented.
+- Automated behaviour tests are in place for core logic. Accessibility checks and cross-browser test results are not currently documented.
 
 ## Possible next steps
 
-- Add automated tests for the provider and decision flows, plus browser-level coverage for the main journey.
-- Verify keyboard, screen-reader, and reduced-motion behavior across the interactive pages.
+- Add browser-level tests for the main Discover-to-Decide journey.
+- Verify keyboard, screen-reader, and reduced-motion behaviour across the interactive pages.
 - Decide whether Decide options should be restorable after leaving or reloading the page.
 - Add repeatable checks for provider outages, incomplete results, and location-permission failures.
