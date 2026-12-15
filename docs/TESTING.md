@@ -1,12 +1,50 @@
 # Testing
 
-This document is the manual regression checklist for WhatToEat. The repository has no automated application test suite or `test` npm script. Available checks are `npm run lint` and `npm run build`.
+This document records both the automated test suite and the manual regression checklist for WhatToEat. The repository has a Vitest test suite, including unit tests and seven component integration tests, exposed through the `test` and `test:watch` npm scripts. The manual cases below remain separate from those automated checks.
 
 ## Status and evidence
 
-The previous version of this document said functional testing was performed and recorded individual cases as **Tested** or **Passed**. Those cases are retained here as **Passed** based on that existing written record. The previous document also recorded a successful production build. These are historical claims: no test logs, screenshots, browser versions, or execution dates were supplied, and this documentation update did not rerun those checks.
+The automated test suite currently includes unit tests and seven component integration tests. The integration tests use React Testing Library and jsdom; they exercise component behaviour and session-storage handoffs, but they do not run a real browser or verify browser navigation.
 
-Checks without a prior recorded result are **Not Tested**. A **Blocked** status means a required test target or prerequisite is not currently documented or available.
+The **Passed** statuses in the manual checklist below are retained from the previous written record. They are historical manual-test claims, not results produced by the automated suite. No test logs, screenshots, browser versions, or execution dates were supplied for those historical checks. The previously recorded production-build success is historical as well.
+
+Checks without a prior recorded manual result are **Not Tested**. A **Blocked** status means a required test target or prerequisite is not currently documented or available.
+
+## Automated test suite
+
+Run the automated checks from the repository root:
+
+| Command | Purpose |
+| --- | --- |
+| `npm run test` | Run the Vitest suite once. |
+| `npm run test:watch` | Run Vitest in watch mode. |
+| `npm run test -- --coverage` | Run the suite and generate a coverage report. |
+| `npm run lint` | Run ESLint. |
+| `npm run typecheck` | Run the TypeScript type check. |
+| `npm run build` | Create a production build. |
+
+### Component integration coverage
+
+Seven component integration tests currently cover:
+
+1. Discover restores the shortlist from `sessionStorage` on mount.
+2. Discover adds a restaurant to the shortlist and persists the updated list.
+3. Discover removes a restaurant from the shortlist and updates storage.
+4. Discover writes the expected options into the one-time Decide handoff payload.
+5. Decide imports the options from storage and removes the one-time payload.
+6. Decide ignores duplicate imported names case-insensitively.
+7. Decide allows manually added options to coexist with imported options.
+
+The tests are located in:
+
+- `src/app/discover/__tests__/page.test.tsx`
+- `src/app/decide/__tests__/page.test.tsx`
+
+The Discover handoff test verifies the payload written to `sessionStorage`. It does not verify the subsequent `window.location.assign` navigation, because jsdom does not perform a real page navigation. The Decide tests verify component-level import and option-management behaviour, not a complete browser journey.
+
+These integration tests complement the unit tests for decision logic, restaurant discovery, validation, normalisation, filtering, and provider failure handling. They should not be described as Playwright or browser-level end-to-end tests.
+
+GitHub Actions runs dependency installation, linting, type checking, the Vitest suite, and a production build. The tests use mocked providers and do not require live OneMap or OpenStreetMap API requests.
 
 ## Build and application startup
 
@@ -133,10 +171,12 @@ The shortlist is stored in browser `sessionStorage`. These checks concern the cu
 
 ## Historical cases and documentation audit
 
-No previous test case was removed. The prior document said to “complete the remaining shortlist persistence checks” even though its table recorded navigation and refresh restoration as Passed. That conflicting note is replaced with SHL-007, a specific storage-availability check that has not been tested.
+No previous manual test case was removed. The prior document said to “complete the remaining shortlist persistence checks” even though its table recorded navigation and refresh restoration as Passed. That conflicting note is replaced with SHL-007, a specific storage-availability check that has not been tested.
+
+The seven automated component integration tests now cover selected shortlist persistence, add/remove behaviour, handoff payload creation, one-time import consumption, case-insensitive duplicate handling, and coexistence of imported and manual options. They do not replace the manual checks for Quick Pick, Guided Decision, map interaction, responsive layouts, browser navigation, or provider-backed behaviour.
 
 The current Privacy Policy says shortlist and decision-flow information is stored in session storage. In the implementation, the Discover shortlist is stored there and the Discover-to-Decide handoff is a one-time payload; Decide's active options and bracket are held in page state and are not restored on reload. Review the policy wording before relying on it as a precise description of Decide persistence.
 
-No obsolete test cases were identified. The Passed records above remain historical and should be rerun when a supported test environment and evidence-capture process are available.
+No obsolete manual test cases were identified. The Passed records in the manual checklist remain historical and should be rerun when a supported test environment and evidence-capture process are available.
 
-**Document reviewed:** 15 December 2026
+**Document reviewed:** 16 December 2026

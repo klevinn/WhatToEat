@@ -32,7 +32,7 @@ The Discover page fetches supported categories together and applies category chi
 - **CSS Modules** for page-specific styling and **Tailwind CSS 4** in the global stylesheet
 - **Leaflet** and **React Leaflet** for the Discover map
 - **Zod** for Discover API request validation
-- **Vitest** for unit testing
+- **Vitest** for unit and component integration testing, with **React Testing Library** and **jsdom**
 - **ESLint** for linting
 - **OneMap** for Singapore location search and hawker-centre data; **OpenStreetMap** data services for other food categories and OpenStreetMap tile servers for the map
 
@@ -111,7 +111,9 @@ npm run start
 
 ### Test coverage
 
-The current test suite covers the core decision and restaurant discovery logic, including:
+The automated suite contains unit tests for the core decision and restaurant discovery logic, as well as component integration tests for the Discover-to-Decide flow.
+
+Unit tests cover:
 
 - Bracket creation, match resolution, and winner selection.
 - Restaurant normalisation and validation.
@@ -119,7 +121,18 @@ The current test suite covers the core decision and restaurant discovery logic, 
 - Distance calculations and category filtering.
 - Restaurant discovery and provider failure handling.
 
-Latest recorded coverage:
+Seven component integration tests currently cover:
+
+- Restoring the Discover shortlist from `sessionStorage`.
+- Adding and removing shortlist entries and checking that storage is updated.
+- Writing the Discover shortlist to the one-time Decide handoff payload.
+- Importing options in Decide and removing the one-time payload.
+- Ignoring imported names that are duplicates, regardless of letter case.
+- Adding manual options alongside imported options.
+
+These are component integration tests run with React Testing Library and jsdom. They do not exercise a real browser navigation or replace browser-level end-to-end testing. In particular, the Discover handoff test checks that the payload is written; it does not verify the subsequent page navigation.
+
+The following coverage figures were recorded for the unit-test suite before the component integration tests were added:
 
 | Metric | Coverage |
 | --- | ---: |
@@ -128,15 +141,15 @@ Latest recorded coverage:
 | Functions | 100% |
 | Lines | 98.9% |
 
-Coverage figures are from the current test run and may change as the project develops.
+Treat these as the recorded unit-test baseline, not as a fresh coverage report for the expanded suite. Coverage may change as the project develops.
 
 ### Continuous integration
 
 GitHub Actions runs the project checks automatically, including dependency installation, linting, type checking, tests, and a production build.
 
-The test suite uses mocked providers, so CI does not require live OneMap or OpenStreetMap API requests.
+The automated tests use mocked providers, so CI does not require live OneMap or OpenStreetMap API requests.
 
-For the manual regression checklist, see [`docs/TESTING.md`](docs/TESTING.md).
+For the manual regression checklist and the distinction between automated and historical manual test results, see [`docs/TESTING.md`](docs/TESTING.md).
 
 ## Known limitations
 
@@ -145,7 +158,7 @@ For the manual regression checklist, see [`docs/TESTING.md`](docs/TESTING.md).
 - Discover returns a maximum of 50 results per search.
 - The shortlist uses browser `sessionStorage`; Decide's options and active decision are in-memory and reset when the page is reloaded.
 - Map tiles are requested by the browser from OpenStreetMap tile servers. Location and search information is sent to the providers needed for the selected Discover features; see the [Privacy Policy](/privacy).
-- Automated behaviour tests are in place for core logic. Accessibility checks and cross-browser test results are not currently documented.
+- Automated unit and component integration tests cover core logic and selected Discover-to-Decide interactions. Browser-level end-to-end, accessibility, and cross-browser test results are not currently documented.
 
 ## Possible next steps
 
