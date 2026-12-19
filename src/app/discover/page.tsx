@@ -1,11 +1,12 @@
 
 "use client";
 
-import { startTransition, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
 import styles from "./discover.module.css";
 import type { RestaurantMapProps } from "@/components/discover/RestaurantMap";
+import { parseStoredShortlist, type ShortlistRestaurant } from "@/lib/discover/shortlist-storage";
 
 const RestaurantMap = dynamic<RestaurantMapProps>(
     () => import("@/components/discover/RestaurantMap"),
@@ -33,17 +34,7 @@ interface LocationSuggestion extends Coordinates {
     address: string;
 }
 
-interface Restaurant {
-    id: string;
-    name: string;
-    category: Category;
-    location: Coordinates;
-    distanceMeters: number;
-    cuisine: string[];
-    address: string | null;
-    openingHours: string | null;
-    website: string | null;
-}
+type Restaurant = ShortlistRestaurant;
 
 type ProviderStatus = "success" | "unavailable" | "skipped";
 
@@ -166,27 +157,15 @@ export default function DiscoverPage() {
     const [shortlist, setShortlist] = useState<Restaurant[]>([]);
     const [shortlistReady, setShortlistReady] = useState(false);
 
-    // Restore the shortlist once per tab session.
-    // Full restaurant records allow entries to survive new searches.
+    // Restore only valid restaurant records from sessionStorage.
+    // Malformed entries are discarded so they cannot break rendering or Decide import.
     useEffect(() => {
         try {
             const stored = window.sessionStorage.getItem(SHORTLIST_STORAGE_KEY);
-
-            if (stored) {
-                const parsed: unknown = JSON.parse(stored);
-
-                if (Array.isArray(parsed)) {
-                    startTransition(() => {
-                        setShortlist(parsed as Restaurant[]);
-                    });
-                }
-            }
+            setShortlist(parseStoredShortlist(stored));
         } catch {
-            try {
-                window.sessionStorage.removeItem(SHORTLIST_STORAGE_KEY);
-            } catch {
-                // Storage may be unavailable in the current browser context.
-            }
+            // Storage may be unavailable in the current browser context.
+            setShortlist([]);
         } finally {
             setShortlistReady(true);
         }

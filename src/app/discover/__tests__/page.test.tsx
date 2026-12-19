@@ -109,6 +109,65 @@ describe("Discover page integration", () => {
         ).toBeInTheDocument();
     });
 
+    it("discards malformed shortlist entries but keeps valid restaurants", async () => {
+        window.sessionStorage.setItem(
+            SHORTLIST_STORAGE_KEY,
+            JSON.stringify([
+                savedRestaurant,
+                null,
+                { ...savedRestaurant, id: "", name: "Invalid restaurant" },
+                { ...savedRestaurant, id: "restaurant-2", distanceMeters: -10 },
+            ]),
+        );
+
+        render(<DiscoverPage />);
+
+        expect(
+            await screen.findByRole("heading", { name: "Your shortlist" }),
+        ).toBeInTheDocument();
+        expect(screen.getByText("Orchard Cafe")).toBeInTheDocument();
+        expect(screen.getByText("1 place saved across your searches.")).toBeInTheDocument();
+        expect(screen.queryByText("Invalid restaurant")).not.toBeInTheDocument();
+
+        await waitFor(() => {
+            expect(
+                JSON.parse(
+                    window.sessionStorage.getItem(SHORTLIST_STORAGE_KEY) ?? "null",
+                ),
+            ).toEqual([savedRestaurant]);
+        });
+    });
+
+    it("recovers from corrupted shortlist JSON and replaces it with an empty list", async () => {
+        window.sessionStorage.setItem(SHORTLIST_STORAGE_KEY, "{broken-json");
+
+        render(<DiscoverPage />);
+
+        await waitFor(() => {
+            expect(
+                screen.queryByRole("heading", { name: "Your shortlist" }),
+            ).not.toBeInTheDocument();
+            expect(
+                window.sessionStorage.getItem(SHORTLIST_STORAGE_KEY),
+            ).toBe("[]");
+        });
+    });
+
+    it("recovers from a valid JSON value that is not an array", async () => {
+        window.sessionStorage.setItem(
+            SHORTLIST_STORAGE_KEY,
+            JSON.stringify({ restaurant: savedRestaurant }),
+        );
+
+        render(<DiscoverPage />);
+
+        await waitFor(() => {
+            expect(
+                window.sessionStorage.getItem(SHORTLIST_STORAGE_KEY),
+            ).toBe("[]");
+        });
+    });
+
     it("adds a restaurant to the shortlist and persists it", async () => {
         Object.defineProperty(navigator, "geolocation", {
             configurable: true,

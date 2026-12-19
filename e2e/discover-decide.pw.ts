@@ -1,6 +1,9 @@
+
 import { test, expect, type Page } from "@playwright/test";
 
 const gpsLocation = { latitude: 1.304, longitude: 103.831 };
+const SHORTLIST_STORAGE_KEY = "whattheate:discover-shortlist:v1";
+
 const restaurants = [
     {
         id: "restaurant-1",
@@ -69,7 +72,11 @@ async function prepareDiscover(page: Page, results = restaurants) {
         page.getByText("Location selected: Current GPS location"),
     ).toBeVisible();
     await page.getByRole("button", { name: "Search" }).click();
-    await expect(page.getByRole("heading", { name: results[0]?.name ?? "Explore nearby." })).toBeVisible();
+    await expect(
+        page.getByRole("heading", {
+            name: results[0]?.name ?? "Explore nearby.",
+        }),
+    ).toBeVisible();
 }
 
 async function addToShortlist(page: Page, restaurantName: string) {
@@ -153,5 +160,75 @@ test.describe("Discover → Decide integration", () => {
             window.sessionStorage.getItem("whattheate:decide-import:v1"),
         );
         expect(remainingImport).toBeNull();
+    });
+
+    test("INT-06 sanitises invalid and duplicate shortlist records before importing into Decide", async ({ page }) => {
+        const duplicateRestaurant = {
+            ...restaurants[0],
+            name: "Duplicate Cafe",
+        };
+
+        const invalidRestaurant = {
+            ...restaurants[1],
+            distanceMeters: "invalid",
+        };
+
+        const seededShortlist = [
+            restaurants[0],
+            duplicateRestaurant,
+            invalidRestaurant,
+        ];
+
+        // Seed sessionStorage once, before the application loads.
+        // The null check prevents reseeding when navigating to Decide.
+        await page.addInitScript(
+            ({ storageKey, initialData }) => {
+                if (window.sessionStorage.getItem(storageKey) === null) {
+                    window.sessionStorage.setItem(
+                        storageKey,
+                        JSON.stringify(initialData),
+                    );
+                }
+            },
+            {
+                storageKey: SHORTLIST_STORAGE_KEY,
+                initialData: seededShortlist,
+            },
+        );
+
+        await prepareDiscover(page);
+
+        await expect(
+            page.getByText("1 place saved across your searches."),
+        ).toBeVisible();
+
+        // Confirm the stored shortlist was sanitised.
+        await expect.poll(async () => {
+            return page.evaluate((storageKey) => {
+                const stored = window.sessionStorage.getItem(storageKey);
+                return stored ? JSON.parse(stored) : null;
+            }, SHORTLIST_STORAGE_KEY);
+        }).toEqual([restaurants[0]]);
+
+        // Only the valid, unique restaurant should reach Decide.
+        await openDecide(page);
+
+        await expect(
+            page.getByText("Orchard Cafe", { exact: true }),
+        ).toBeVisible();
+
+        await expect(
+            page.getByText("Duplicate Cafe", { exact: true }),
+        ).toHaveCount(0);
+
+        await expect(
+            page.getByText("Noodle House", { exact: true }),
+        ).toHaveCount(0);
+
+        await expect(
+            page.getByText(
+                "One option added. Add another if you want to run a bracket.",
+            ),
+        ).toBeVisible();
     });
 });
