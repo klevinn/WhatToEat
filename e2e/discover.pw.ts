@@ -351,4 +351,82 @@ test.describe("Discover page", () => {
 
         expect(requestBody).toMatchObject({ radius: 3000 });
     });
+
+    test("DIS-13 selects a typed location suggestion and searches its coordinates", async ({
+        page,
+    }) => {
+        const selectedCoordinates = {
+            latitude: 1.3331,
+            longitude: 103.7422,
+        };
+        let requestBody: Record<string, unknown> | null = null;
+
+        await page.route("**/api/location-search?**", async (route) => {
+            const url = new URL(route.request().url());
+            expect(url.searchParams.get("q")).toBe("Jurong East");
+
+            await route.fulfill({
+                status: 200,
+                contentType: "application/json",
+                body: JSON.stringify({
+                    success: true,
+                    results: [
+                        {
+                            id: "1.3331,103.7422",
+                            label: "JURONG EAST MRT STATION",
+                            address: "JURONG EAST MRT STATION, SINGAPORE",
+                            ...selectedCoordinates,
+                        },
+                    ],
+                }),
+            });
+        });
+        await page.route("**/api/discover", async (route) => {
+            requestBody = route.request().postDataJSON();
+            await route.fulfill({
+                status: 200,
+                contentType: "application/json",
+                body: JSON.stringify({
+                    success: true,
+                    data: {
+                        search: {
+                            location: selectedCoordinates,
+                            radius: 1500,
+                            resultCount: 0,
+                        },
+                        restaurants: [],
+                        providers: { osm: "success", onemap: "skipped" },
+                    },
+                }),
+            });
+        });
+
+        await page.goto("/discover");
+        const locationInput = page.getByRole("combobox", {
+            name: "Search location",
+        });
+        await locationInput.fill("Jurong East");
+
+        const suggestion = page.getByRole("option", {
+            name: /JURONG EAST MRT STATION/,
+        });
+        await expect(suggestion).toBeVisible();
+        await suggestion.click();
+
+        await expect(
+            page.getByText(
+                "Location selected: JURONG EAST MRT STATION, SINGAPORE",
+            ),
+        ).toBeVisible();
+
+        const response = page.waitForResponse("**/api/discover");
+        await search(page);
+        await response;
+
+        expect(requestBody).toMatchObject({
+            location: selectedCoordinates,
+            radius: 1500,
+        });
+    });
+
 });

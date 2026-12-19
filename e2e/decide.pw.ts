@@ -219,4 +219,49 @@ test.describe("Decide page", () => {
         await expect(page.getByText("Noodle House", { exact: true })).toBeVisible();
         await expect(page.getByText("2 options ready to go.")).toBeVisible();
     });
+
+    test("DEC-11 keeps Guided Decision disabled when the list is empty", async ({
+        page,
+    }) => {
+        await page.goto("/decide");
+        await page.getByRole("button", { name: "Guided Decision" }).click();
+
+        await expect(
+            page.getByText(
+                "Your list is empty. Add a few options to get started.",
+            ),
+        ).toBeVisible();
+        await expect(
+            page.getByText("Start by adding your first option."),
+        ).toBeVisible();
+        await expect(
+            page.getByRole("button", { name: "Let's go" }),
+        ).toBeDisabled();
+    });
+
+    test("DEC-12 completes a Guided Decision bracket with an odd number of options", async ({
+        page,
+    }) => {
+        const options = ["Chicken rice", "Noodle House", "Pizza Place"];
+        await page.goto("/decide");
+        await addOptions(page, options);
+        await page.getByRole("button", { name: "Guided Decision" }).click();
+        await page.getByRole("button", { name: "Let's go" }).click();
+
+        await expect(
+            page.getByRole("heading", { name: "Let's narrow it down." }),
+        ).toBeVisible();
+
+        // Three entrants create one first-round bye, so only two choices are needed.
+        for (let decision = 0; decision < 2; decision += 1) {
+            await expect(matchupButtons(page)).toHaveCount(2);
+            await matchupButtons(page).first().click();
+        }
+
+        await expect(
+            page.getByRole("heading", { name: "It's settled." }),
+        ).toBeVisible();
+        await expect(winnerHeading(page, options)).toBeVisible();
+    });
+
 });
