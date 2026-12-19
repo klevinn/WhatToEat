@@ -92,7 +92,7 @@ describe("discoverNearby", () => {
     };
 
     expect(osmSearchNearby).toHaveBeenCalledWith(expectedInput);
-    expect(oneMapSearchNearby).toHaveBeenCalledWith();
+    expect(oneMapSearchNearby).toHaveBeenCalledWith(expectedInput);
   });
 
   it("returns results from both providers in one response", async () => {

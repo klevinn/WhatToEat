@@ -2,7 +2,8 @@
 import { NextRequest } from "next/server";
 import { oneMapGet } from "@/lib/discover/providers/onemap-auth";
 
-const ONEMAP_SEARCH_URL = "https://www.onemap.gov.sg/api/common/elastic/search";
+const ONEMAP_SEARCH_URL =
+    "https://www.onemap.gov.sg/api/common/elastic/search";
 
 interface OneMapSearchResult {
     SEARCHVAL?: string;
@@ -16,8 +17,9 @@ interface OneMapSearchResult {
 }
 
 interface OneMapSearchResponse {
+    error?: string;
     found?: number;
-    results?: OneMapSearchResult[];
+    results: OneMapSearchResult[];
 }
 
 interface LocationSuggestion {
@@ -28,13 +30,32 @@ interface LocationSuggestion {
     longitude: number;
 }
 
-function isSingaporeCoordinate(latitude: number, longitude: number): boolean {
+function isSingaporeCoordinate(
+    latitude: number,
+    longitude: number,
+): boolean {
     return (
         latitude >= 1.1 &&
         latitude <= 1.5 &&
         longitude >= 103.5 &&
         longitude <= 104.1
     );
+}
+
+function isOneMapSearchResponse(
+    data: unknown,
+): data is OneMapSearchResponse {
+    if (
+        typeof data !== "object" ||
+        data === null ||
+        Array.isArray(data)
+    ) {
+        return false;
+    }
+
+    const response = data as Record<string, unknown>;
+
+    return Array.isArray(response.results);
 }
 
 export async function GET(request: NextRequest): Promise<Response> {
@@ -80,9 +101,42 @@ export async function GET(request: NextRequest): Promise<Response> {
             );
         }
 
-        const data = (await response.json()) as OneMapSearchResponse;
+        const rawData: unknown = await response.json();
 
-        const results: LocationSuggestion[] = (data.results ?? [])
+        if (!isOneMapSearchResponse(rawData)) {
+            console.error(
+                "OneMap location search returned an invalid response.",
+            );
+
+            return Response.json(
+                {
+                    success: false,
+                    error: "Location search returned an unexpected response.",
+                },
+                { status: 502 },
+            );
+        }
+
+        // OneMap can return HTTP 200 with an error field when
+        // authentication fails. Do not mistake this for zero results.
+        if (
+            typeof rawData.error === "string" &&
+            rawData.error.trim().length > 0
+        ) {
+            console.error(
+                "OneMap location search returned an API error.",
+            );
+
+            return Response.json(
+                {
+                    success: false,
+                    error: "Location search is temporarily unavailable.",
+                },
+                { status: 502 },
+            );
+        }
+
+        const results: LocationSuggestion[] = rawData.results
             .map((result) => {
                 const latitude = Number(result.LATITUDE);
                 const longitude = Number(result.LONGITUDE);
@@ -97,13 +151,19 @@ export async function GET(request: NextRequest): Promise<Response> {
 
                 const address =
                     result.ADDRESS?.trim() ||
-                    [result.BLK_NO, result.ROAD_NAME, result.BUILDING]
+                    [
+                        result.BLK_NO,
+                        result.ROAD_NAME,
+                        result.BUILDING,
+                    ]
                         .filter(Boolean)
                         .join(" ");
 
                 const label = result.SEARCHVAL?.trim() || address;
 
-                if (!label) return null;
+                if (!label) {
+                    return null;
+                }
 
                 return {
                     id: `${latitude},${longitude}`,
@@ -113,7 +173,10 @@ export async function GET(request: NextRequest): Promise<Response> {
                     longitude,
                 };
             })
-            .filter((result): result is LocationSuggestion => result !== null)
+            .filter(
+                (result): result is LocationSuggestion =>
+                    result !== null,
+            )
             .slice(0, 8);
 
         return Response.json({

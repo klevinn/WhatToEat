@@ -1,3 +1,4 @@
+
 import {
   FOOD_CATEGORIES,
   type FoodCategory,
@@ -32,7 +33,9 @@ export class DiscoverProviderError extends Error {
   }
 }
 
-function generateRestaurantId(restaurant: NormalizedRestaurant): string {
+function generateRestaurantId(
+  restaurant: NormalizedRestaurant,
+): string {
   const name = restaurant.name
     .toLowerCase()
     .normalize("NFKD")
@@ -65,10 +68,11 @@ function buildRestaurantResponse(
   }));
 }
 
-export async function discoverNearby(request: DiscoverRequest) {
-  const categories: FoodCategory[] = request.filters?.categories ?? [
-    ...FOOD_CATEGORIES,
-  ];
+export async function discoverNearby(
+  request: DiscoverRequest,
+) {
+  const categories: FoodCategory[] =
+    request.filters?.categories ?? [...FOOD_CATEGORIES];
 
   const searchInput = {
     location: request.location,
@@ -80,17 +84,23 @@ export async function discoverNearby(request: DiscoverRequest) {
     (category) => category !== "hawker_centre",
   );
 
-  const shouldRunOneMap = categories.includes("hawker_centre");
+  const shouldRunOneMap =
+    categories.includes("hawker_centre");
 
   const [osmResult, oneMapResult] = await Promise.allSettled([
     shouldRunOsm
       ? osmProvider.searchNearby(searchInput)
       : Promise.resolve(null),
 
-    shouldRunOneMap ? oneMapProvider.searchNearby() : Promise.resolve(null),
+    shouldRunOneMap
+      ? oneMapProvider.searchNearby(searchInput)
+      : Promise.resolve(null),
   ]);
 
-  const providerStatuses: Record<"osm" | "onemap", ProviderStatus> = {
+  const providerStatuses: Record<
+    "osm" | "onemap",
+    ProviderStatus
+  > = {
     osm: !shouldRunOsm
       ? "skipped"
       : osmResult.status === "fulfilled"
@@ -132,21 +142,27 @@ export async function discoverNearby(request: DiscoverRequest) {
   }
 
   const osmRawRecords =
-    osmResult.status === "fulfilled" ? (osmResult.value ?? []) : [];
+    osmResult.status === "fulfilled"
+      ? (osmResult.value ?? [])
+      : [];
 
   const oneMapRawRecords =
-    oneMapResult.status === "fulfilled" ? (oneMapResult.value ?? []) : [];
+    oneMapResult.status === "fulfilled"
+      ? (oneMapResult.value ?? [])
+      : [];
 
   const osmNormalized = osmRawRecords
     .map(normalizeOsmElement)
     .filter(
-      (restaurant): restaurant is NormalizedRestaurant => restaurant !== null,
+      (restaurant): restaurant is NormalizedRestaurant =>
+        restaurant !== null,
     );
 
   const oneMapNormalized = oneMapRawRecords
     .map(normalizeOneMapRecord)
     .filter(
-      (restaurant): restaurant is NormalizedRestaurant => restaurant !== null,
+      (restaurant): restaurant is NormalizedRestaurant =>
+        restaurant !== null,
     );
 
   const normalizedRestaurants: NormalizedRestaurant[] = [
@@ -154,7 +170,8 @@ export async function discoverNearby(request: DiscoverRequest) {
     ...oneMapNormalized,
   ];
 
-  const uniqueRestaurants = removeDuplicateRestaurants(normalizedRestaurants);
+  const uniqueRestaurants =
+    removeDuplicateRestaurants(normalizedRestaurants);
 
   const restaurantsWithDistances = addRestaurantDistances(
     uniqueRestaurants,
@@ -170,7 +187,8 @@ export async function discoverNearby(request: DiscoverRequest) {
     },
   );
 
-  const restaurants = buildRestaurantResponse(filteredRestaurants);
+  const restaurants =
+    buildRestaurantResponse(filteredRestaurants);
 
   return {
     search: {
