@@ -158,17 +158,23 @@ export default function DiscoverPage() {
     const [shortlistReady, setShortlistReady] = useState(false);
 
     // Restore only valid restaurant records from sessionStorage.
-    // Malformed entries are discarded so they cannot break rendering or Decide import.
+    // Defer the state update so it does not run synchronously in the effect.
+    // The readiness guard prevents the persistence effect from overwriting storage
+    // before this restoration has completed.
     useEffect(() => {
-        try {
-            const stored = window.sessionStorage.getItem(SHORTLIST_STORAGE_KEY);
-            setShortlist(parseStoredShortlist(stored));
-        } catch {
-            // Storage may be unavailable in the current browser context.
-            setShortlist([]);
-        } finally {
-            setShortlistReady(true);
-        }
+        const restoreTimeout = window.setTimeout(() => {
+            try {
+                const stored = window.sessionStorage.getItem(SHORTLIST_STORAGE_KEY);
+                setShortlist(parseStoredShortlist(stored));
+            } catch {
+                // Storage may be unavailable in the current browser context.
+                setShortlist([]);
+            } finally {
+                setShortlistReady(true);
+            }
+        }, 0);
+
+        return () => window.clearTimeout(restoreTimeout);
     }, []);
 
     // Wait until the stored shortlist has been restored before writing.

@@ -1,3 +1,4 @@
+
 import { describe, expect, it } from "vitest";
 
 import {
@@ -30,7 +31,8 @@ describe("shortlist storage validation", () => {
     });
 
     it("rejects records with missing required properties", () => {
-        const { name: _name, ...missingName } = validRestaurant;
+        const missingName = { ...validRestaurant };
+        Reflect.deleteProperty(missingName, "name");
         expect(isShortlistRestaurant(missingName)).toBe(false);
     });
 
