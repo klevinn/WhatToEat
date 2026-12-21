@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useEffect, useRef } from "react";
@@ -106,8 +107,8 @@ export default function PrivacyPage() {
 
                     <div className={styles.meta}>
                         <span>LAST UPDATED</span>
-                        <time dateTime="2026-12-14">
-                            14 DECEMBER 2026
+                        <time dateTime="2026-12-21">
+                            21 DECEMBER 2026
                         </time>
                     </div>
 
@@ -167,15 +168,16 @@ export default function PrivacyPage() {
                                 together with your selected search radius and
                                 food categories, are sent to the WhatToEat
                                 server so it can retrieve nearby places.
-                                Depending on the categories selected, the search
-                                may use OpenStreetMap data services, OneMap, or
-                                both.
+                                Depending on the categories selected, the
+                                server may request data from OpenStreetMap
+                                services, OneMap, or both.
                             </p>
 
                             <h3>Typed location searches</h3>
                             <p>
                                 If you search for a place by typing a location,
-                                the text you enter is sent to OneMap&apos;s
+                                the text you enter is sent to the WhatToEat
+                                server. The server uses OneMap&apos;s
                                 location-search service to find matching
                                 Singapore locations. The app receives suggested
                                 place names, addresses, and coordinates from
@@ -184,15 +186,34 @@ export default function PrivacyPage() {
 
                             <h3>Shortlists and decision options</h3>
                             <p>
-                                Your Discover shortlist and the information
-                                passed from Discover to Decide are stored in
-                                your browser&apos;s session storage. This allows
-                                them to remain available while you move between
-                                pages in the same browsing session. They are
-                                not attached to an account, and the app does
-                                not currently require an account or sign-in.
-                                Session storage is generally cleared when the
-                                browser tab or session ends.
+                                Your Discover shortlist is stored in your
+                                browser&apos;s session storage. This allows it
+                                to remain available when you move between pages
+                                in the same tab session. It is not attached to
+                                an account.
+                            </p>
+
+                            <p>
+                                When you send your shortlist to Decide, the app
+                                temporarily stores a one-time handoff payload
+                                in session storage. Decide reads this payload
+                                when it opens and consumes it after importing
+                                the options.
+                            </p>
+
+                            <p>
+                                After import, Decide keeps its active options
+                                and bracket state in page memory. This
+                                information is not saved to session storage or
+                                restored after a page reload. Leaving Decide
+                                also does not preserve its active decision
+                                state.
+                            </p>
+
+                            <p>
+                                WhatToEat does not currently require an account
+                                or sign-in. Session storage is generally
+                                cleared when the browser tab is closed.
                             </p>
                         </div>
                     </section>
@@ -227,15 +248,29 @@ export default function PrivacyPage() {
                             </ul>
 
                             <p>
-                                When your browser or the WhatToEat server
-                                communicates with these providers, those
-                                providers may receive technical information
-                                associated with the request, such as an IP
-                                address, as well as the search text or
+                                Information required to perform location and
+                                restaurant searches is sent through the
+                                WhatToEat server to the relevant data
+                                providers. These providers may receive
+                                technical information associated with those
+                                requests, such as the server&apos;s network
+                                information, along with the search text or
                                 geographic information needed to provide the
-                                requested feature. Their handling of that
-                                information is governed by their own policies
-                                and practices, not this one.
+                                requested feature.
+                            </p>
+
+                            <p>
+                                Map tiles are different: your browser requests
+                                them directly from the tile provider. That
+                                provider may therefore receive technical
+                                information associated with your browser
+                                request, such as your IP address.
+                            </p>
+
+                            <p>
+                                The handling of information by these providers
+                                is governed by their own policies and
+                                practices, not this one.
                             </p>
                         </div>
                     </section>
@@ -252,15 +287,19 @@ export default function PrivacyPage() {
                             </p>
 
                             <p>
-                                The app does use browser session storage for
-                                shortlist and decision-flow data. This is
-                                browser storage, not a tracking cookie.
-                                Third-party services and any future hosting
-                                provider may use or process technical
-                                information under their own practices. This
-                                policy will be revised if analytics,
-                                advertising, or other tracking technologies
-                                are introduced.
+                                The app uses browser session storage for the
+                                Discover shortlist and the one-time
+                                Discover-to-Decide handoff. This is browser
+                                storage, not a tracking cookie.
+                            </p>
+
+                            <p>
+                                This does not rule out technical information
+                                being processed by third-party services,
+                                browsers, or a future hosting provider under
+                                their own practices. This policy will be
+                                revised if analytics, advertising, or other
+                                tracking technologies are introduced.
                             </p>
                         </div>
                     </section>
@@ -310,8 +349,13 @@ export default function PrivacyPage() {
                                     display map tiles and restaurant locations;
                                 </li>
                                 <li>
-                                    keep your shortlist and Decide options
-                                    available during your browsing session; and
+                                    keep your Discover shortlist available
+                                    during the current tab session and transfer
+                                    selected places to Decide;
+                                </li>
+                                <li>
+                                    manage Decide options and bracket state
+                                    while the page remains active; and
                                 </li>
                                 <li>
                                     identify and diagnose technical errors.
@@ -342,7 +386,12 @@ export default function PrivacyPage() {
                                 <li>
                                     You can clear your shortlist by removing
                                     its entries in the app or ending the
-                                    browser session.
+                                    browser tab session.
+                                </li>
+                                <li>
+                                    Decide options and bracket state are
+                                    temporary and are not restored after
+                                    leaving the page or reloading it.
                                 </li>
                                 <li>
                                     You can stop using the app at any time.

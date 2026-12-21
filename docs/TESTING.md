@@ -1,18 +1,26 @@
 # Testing
 
-This document records both the automated test suite and the manual regression checklist for WhatToEat. The repository has a Vitest test suite, including unit tests and seven component integration tests, exposed through the `test` and `test:watch` npm scripts. The manual cases below remain separate from those automated checks.
+This document records the automated test suites and the manual regression checklist for WhatToEat.
+
+The project uses Vitest for unit and component integration tests, and Playwright for browser-level end-to-end tests. The manual cases below remain separate from those automated checks.
 
 ## Status and evidence
 
-The automated test suite currently includes unit tests and seven component integration tests. The integration tests use React Testing Library and jsdom; they exercise component behaviour and session-storage handoffs, but they do not run a real browser or verify browser navigation.
+The automated test coverage is split into three areas:
 
-The **Passed** statuses in the manual checklist below are retained from the previous written record. They are historical manual-test claims, not results produced by the automated suite. No test logs, screenshots, browser versions, or execution dates were supplied for those historical checks. The previously recorded production-build success is historical as well.
+- **Unit tests:** Test individual functions and modules, including decision logic, restaurant discovery, validation, normalisation, filtering, and provider failure handling.
+- **Component integration tests:** Use React Testing Library and jsdom to test component behaviour and session-storage interactions.
+- **End-to-end tests:** Use Playwright to exercise application flows in a real browser, including Discover, Decide, shortlist handoffs, and frontend resilience.
 
-Checks without a prior recorded manual result are **Not Tested**. A **Blocked** status means a required test target or prerequisite is not currently documented or available.
+The latest local verification reported on 21 December 2026 confirmed that linting, unit tests, Playwright E2E tests, and the production build passed.
+
+The manual checklist below is separate from these automated results. Its existing **Passed** statuses are retained from previous written records. They are historical manual-test claims, not results produced by the automated suite. No test logs, screenshots, browser versions, or execution dates were supplied for those historical checks.
+
+Checks without a prior recorded manual result remain **Not Tested**. A **Blocked** status means a required test target or prerequisite is not currently documented or available.
 
 ## Automated test suite
 
-Run the automated checks from the repository root:
+Run the automated checks from the repository root.
 
 | Command | Purpose |
 | --- | --- |
@@ -22,8 +30,24 @@ Run the automated checks from the repository root:
 | `npm run lint` | Run ESLint. |
 | `npm run typecheck` | Run the TypeScript type check. |
 | `npm run build` | Create a production build. |
+| `npx playwright install chromium` | Install the Chromium browser required by Playwright. |
+| `npx playwright test` | Run the Playwright E2E suite. |
+| `npx playwright show-report` | Open the Playwright HTML report when one has been generated. |
 
-### Component integration coverage
+### Unit tests
+
+Unit tests cover individual parts of the application, including:
+
+- Decision and bracket logic.
+- Restaurant discovery and provider behaviour.
+- Input validation and data normalisation.
+- Filtering and search-related logic.
+- Provider failure handling.
+- Shortlist storage validation.
+
+The suite uses Vitest.
+
+### Component integration tests
 
 Seven component integration tests currently cover:
 
@@ -40,11 +64,53 @@ The tests are located in:
 - `src/app/discover/__tests__/page.test.tsx`
 - `src/app/decide/__tests__/page.test.tsx`
 
-The Discover handoff test verifies the payload written to `sessionStorage`. It does not verify the subsequent `window.location.assign` navigation, because jsdom does not perform a real page navigation. The Decide tests verify component-level import and option-management behaviour, not a complete browser journey.
+These tests use React Testing Library and jsdom. They exercise component behaviour and session-storage interactions, but they do not run a real browser or verify browser navigation.
 
-These integration tests complement the unit tests for decision logic, restaurant discovery, validation, normalisation, filtering, and provider failure handling. They should not be described as Playwright or browser-level end-to-end tests.
+The Discover handoff test verifies the payload written to `sessionStorage`. It does not verify the subsequent `window.location.assign` navigation, because jsdom does not perform a real page navigation.
 
-GitHub Actions runs dependency installation, linting, type checking, the Vitest suite, and a production build. The tests use mocked providers and do not require live OneMap or OpenStreetMap API requests.
+### Playwright end-to-end tests
+
+Playwright tests exercise application behaviour in a browser rather than testing components in isolation.
+
+The test files are organised by functionality:
+
+| File | Coverage |
+| --- | --- |
+| `e2e/discover.pw.ts` | Discover functionality, including search results and shortlist interactions. |
+| `e2e/decide.pw.ts` | Decide workflows and decision-making interactions. |
+| `e2e/discover-decide.pw.ts` | Integration between Discover and Decide, including shortlist handoff and imported options. |
+| `e2e/usability.pw.ts` | Navigation and usability checks, including mobile viewport behaviour. |
+| `e2e/frontend-resilience.pw.ts` | Frontend resilience under storage, network, and interaction-related failure conditions. |
+
+The Playwright suite covers areas such as:
+
+- Direct navigation to application routes.
+- Discover and Decide interactions.
+- Shortlist addition and removal.
+- Discover-to-Decide handoff.
+- Decision workflows.
+- Frontend behaviour under failure conditions.
+- Mobile viewport and interaction checks.
+
+The tests use mocked API responses where appropriate. They verify frontend behaviour without depending on live OneMap or OpenStreetMap requests. Passing these tests therefore does not establish that the external providers are currently available or that every live provider response works correctly.
+
+### GitHub Actions
+
+GitHub Actions runs the project's automated quality checks on pushes and pull requests.
+
+The current workflow includes:
+
+1. Install dependencies using `npm ci`.
+2. Set up Node.js 22.
+3. Install Playwright and its Chromium dependencies.
+4. Run ESLint.
+5. Run the TypeScript type check.
+6. Run the Vitest suite.
+7. Run the Playwright E2E suite.
+8. Create a production build.
+9. Upload Playwright reports and test results as workflow artifacts.
+
+The tests use mocked providers and do not require live OneMap or OpenStreetMap API requests.
 
 ## Build and application startup
 
@@ -171,12 +237,14 @@ The shortlist is stored in browser `sessionStorage`. These checks concern the cu
 
 ## Historical cases and documentation audit
 
-No previous manual test case was removed. The prior document said to “complete the remaining shortlist persistence checks” even though its table recorded navigation and refresh restoration as Passed. That conflicting note is replaced with SHL-007, a specific storage-availability check that has not been tested.
+No previous manual test case was removed. The previous document's conflicting note about completing shortlist persistence checks was replaced with SHL-007, a specific storage-availability check that has not been tested.
 
-The seven automated component integration tests now cover selected shortlist persistence, add/remove behaviour, handoff payload creation, one-time import consumption, case-insensitive duplicate handling, and coexistence of imported and manual options. They do not replace the manual checks for Quick Pick, Guided Decision, map interaction, responsive layouts, browser navigation, or provider-backed behaviour.
+The automated component integration tests cover selected shortlist persistence, add/remove behaviour, handoff payload creation, one-time import consumption, case-insensitive duplicate handling, and coexistence of imported and manual options.
+
+The Playwright suite adds browser-level coverage for Discover, Decide, their integration, usability, and frontend resilience. These automated tests do not replace manual checks for live provider behaviour, full map interaction, keyboard accessibility, or cross-browser compatibility.
 
 The current Privacy Policy says shortlist and decision-flow information is stored in session storage. In the implementation, the Discover shortlist is stored there and the Discover-to-Decide handoff is a one-time payload; Decide's active options and bracket are held in page state and are not restored on reload. Review the policy wording before relying on it as a precise description of Decide persistence.
 
-No obsolete manual test cases were identified. The Passed records in the manual checklist remain historical and should be rerun when a supported test environment and evidence-capture process are available.
+The **Passed** records in the manual checklist remain historical and should be rerun when a supported test environment and evidence-capture process are available.
 
-**Document reviewed:** 16 December 2026
+**Document reviewed:** 21 December 2026
