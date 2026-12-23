@@ -15,11 +15,6 @@
     margin: 0 auto;
 }
 
-.intro {
-    max-width: 680px;
-    margin-bottom: 64px;
-}
-
 .eyebrow {
     margin: 0 0 18px;
     color: var(--rust);
@@ -29,29 +24,77 @@
     text-transform: uppercase;
 }
 
-.heading {
+.letter {
+    display: inline-block;
+    opacity: 1;
+    transform: translateY(0);
+    filter: none;
+    animation: letterRise 750ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+@keyframes letterRise {
+    from {
+        opacity: 0;
+        filter: blur(10px);
+        transform: translateY(0.55em) rotate(4deg);
+    }
+
+    to {
+        opacity: 1;
+        filter: blur(0);
+        transform: translateY(0) rotate(0);
+    }
+}
+
+@keyframes fadeUp {
+    from {
+        opacity: 0;
+        transform: translateY(18px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* =========================================
+   SETUP — HEADER
+========================================= */
+
+.pageHeader {
+    max-width: 680px;
+    margin-bottom: 58px;
+    animation: fadeUp 700ms 100ms ease both;
+}
+
+.pageTitle {
     margin: 0;
     font-family: var(--font-display), serif;
-    font-size: clamp(52px, 7vw, 88px);
+    font-size: clamp(48px, 6vw, 76px);
     font-weight: 400;
-    line-height: 0.98;
+    line-height: 1.02;
     letter-spacing: -0.045em;
 }
 
-.description {
+.pageSubtitle {
     max-width: 440px;
-    margin: 24px 0 0;
+    margin: 20px 0 0;
     color: var(--body-ink);
     font-size: 15px;
     line-height: 1.8;
 }
 
-.content {
+/* =========================================
+   SETUP — LAYOUT
+========================================= */
+
+.setupLayout {
     display: grid;
     grid-template-columns: minmax(0, 1.15fr) minmax(300px, 0.85fr);
-    gap: 72px;
     align-items: start;
-    animation: fadeUp 900ms 120ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+    gap: 64px;
+    animation: fadeUp 800ms 180ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
 
 .section {
@@ -60,29 +103,42 @@
 
 .sectionHeading {
     display: flex;
-    align-items: baseline;
+    align-items: center;
     justify-content: space-between;
     gap: 16px;
-    margin-bottom: 20px;
+    margin-bottom: 22px;
+}
+
+.sectionHeading .eyebrow {
+    margin-bottom: 12px;
 }
 
 .sectionTitle {
     margin: 0;
     font-family: var(--font-display), serif;
-    font-size: 27px;
+    font-size: clamp(23px, 2.5vw, 29px);
     font-weight: 500;
+    line-height: 1.2;
 }
 
-.sectionHint {
+.optionCountBadge {
+    display: grid;
+    flex-shrink: 0;
+    width: 34px;
+    height: 34px;
+    place-items: center;
+    border: 1px solid var(--line);
+    border-radius: 50%;
     color: var(--body-ink);
     font-size: 12px;
+    font-variant-numeric: tabular-nums;
 }
 
 /* =========================================
    SETUP — OPTION INPUT
 ========================================= */
 
-.optionForm {
+.addOptionForm {
     display: flex;
     gap: 10px;
     margin-bottom: 24px;
@@ -124,7 +180,8 @@
     transition:
         background 220ms ease,
         border-color 220ms ease,
-        transform 220ms ease;
+        transform 220ms ease,
+        opacity 220ms ease;
 }
 
 .addButton:hover:not(:disabled) {
@@ -138,7 +195,11 @@
     cursor: not-allowed;
 }
 
-.optionList {
+/* =========================================
+   SETUP — OPTIONS LIST
+========================================= */
+
+.optionsList {
     display: flex;
     flex-direction: column;
     border-top: 1px solid var(--line);
@@ -146,10 +207,10 @@
 
 .optionItem {
     display: flex;
+    min-height: 58px;
     align-items: center;
     justify-content: space-between;
     gap: 16px;
-    min-height: 58px;
     padding: 12px 4px;
     border-bottom: 1px solid var(--line);
     animation: fadeUp 350ms ease both;
@@ -189,16 +250,19 @@
     min-height: 180px;
     align-items: center;
     justify-content: center;
+    padding: 24px;
     border: 1px dashed var(--line);
     color: var(--body-ink);
     font-size: 13px;
+    line-height: 1.7;
     text-align: center;
 }
 
 .optionCount {
-    margin-top: 15px;
+    margin: 15px 0 0;
     color: var(--body-ink);
     font-size: 11px;
+    line-height: 1.6;
     letter-spacing: 0.04em;
 }
 
@@ -348,7 +412,7 @@
 }
 
 /* =========================================
-   DECISION — BRACKET PAGE HEADER
+   BRACKET — HEADER
 ========================================= */
 
 .bracketHeader {
@@ -402,7 +466,6 @@
     background: transparent;
     font: inherit;
     font-size: 11px;
-    letter-spacing: 0.02em;
     cursor: pointer;
     transition:
         border-color 200ms ease,
@@ -417,21 +480,34 @@
 }
 
 /* =========================================
-   DECISION — PROGRESS
+   BRACKET — PROGRESS
 ========================================= */
 
 .progressSection {
     margin-bottom: 34px;
 }
 
-.progressTop {
+.progressHeading {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 16px;
     margin-bottom: 11px;
+}
+
+.progressLabel,
+.progressValue {
     color: var(--body-ink);
     font-size: 11px;
+}
+
+.progressLabel {
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+}
+
+.progressValue {
+    font-variant-numeric: tabular-nums;
 }
 
 .progressTrack {
@@ -447,13 +523,27 @@
     transition: width 450ms cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
+.progressDetails {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 10px;
+    color: var(--body-ink);
+    font-size: 11px;
+}
+
+.progressStatus {
+    color: var(--rust);
+}
+
 /* =========================================
-   DECISION — MATCHUP
+   BRACKET — MATCHUP
 ========================================= */
 
 .matchupSection {
     width: 100%;
-    max-width: 760px;
+    max-width: 850px;
     margin: 0 auto;
     animation: fadeUp 550ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
@@ -466,15 +556,28 @@
     text-align: center;
 }
 
+.matchupHeading .eyebrow {
+    font-family: inherit;
+    font-size: 10px;
+}
+
+.matchupTitle {
+    margin: 0;
+    font-family: var(--font-display), serif;
+    font-size: clamp(26px, 3vw, 36px);
+    font-weight: 400;
+}
+
 .matchupCards {
     display: grid;
-    grid-template-columns: 1fr auto 1fr;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
     gap: 18px;
     align-items: stretch;
 }
 
 .matchupCard {
     display: flex;
+    min-width: 0;
     min-height: 210px;
     flex-direction: column;
     align-items: center;
@@ -490,7 +593,8 @@
         border-color 250ms ease,
         background 250ms ease,
         transform 250ms ease,
-        box-shadow 250ms ease;
+        box-shadow 250ms ease,
+        opacity 250ms ease;
 }
 
 .matchupCard:hover:not(:disabled) {
@@ -514,7 +618,14 @@
     transform: scale(0.97);
 }
 
-.matchupCardLabel {
+.matchupCard[data-random-active="true"],
+.activeRandomMatch {
+    border-color: var(--rust);
+    background: rgba(168, 100, 56, 0.1);
+    box-shadow: 0 0 0 2px rgba(168, 100, 56, 0.12);
+}
+
+.matchupOptionLabel {
     margin-bottom: 15px;
     color: var(--rust);
     font-size: 10px;
@@ -532,13 +643,13 @@
     overflow-wrap: anywhere;
 }
 
-.matchupCardHint {
+.matchupChoose {
     margin-top: 17px;
     color: var(--body-ink);
     font-size: 11px;
 }
 
-.versus {
+.matchupVersus {
     display: flex;
     align-items: center;
     justify-content: center;
@@ -548,17 +659,13 @@
     font-style: italic;
 }
 
-/* =========================================
-   DECISION — MATCHUP CONTROLS
-========================================= */
-
-.matchupControls {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-    margin-top: 28px;
+.randomMatchupCards {
+    position: relative;
 }
+
+/* =========================================
+   BRACKET — CONTROLS AND RANDOM STATUS
+========================================= */
 
 .undoButton,
 .secondaryButton {
@@ -589,14 +696,37 @@
     cursor: not-allowed;
 }
 
-.controlHint {
+.skipButton {
+    margin-top: 14px;
+    padding: 9px 14px;
+    border: 1px solid var(--line);
+    border-radius: 2px;
     color: var(--body-ink);
+    background: transparent;
+    font: inherit;
     font-size: 11px;
+    cursor: pointer;
+    transition: border-color 180ms ease, color 180ms ease;
+}
+
+.skipButton:hover {
+    border-color: var(--rust);
+    color: var(--ink);
+}
+
+.randomStatus {
+    margin: 25px 0 0;
+    color: var(--body-ink);
+    font-size: 12px;
     text-align: center;
 }
 
+.randomStatus[data-active="true"] {
+    color: var(--rust);
+}
+
 /* =========================================
-   DECISION — BRACKET OVERVIEW
+   BRACKET — OVERVIEW
 ========================================= */
 
 .bracketOverview {
@@ -606,6 +736,10 @@
     border: 1px solid var(--line);
     background: rgba(255, 255, 255, 0.12);
     animation: fadeUp 650ms 100ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+.randomBracketOverview {
+    display: block;
 }
 
 .overviewHeading {
@@ -623,11 +757,12 @@
     font-weight: 500;
 }
 
-.overviewHint {
+.overviewCount {
     color: var(--body-ink);
     font-size: 11px;
 }
 
+.roundsOverview,
 .bracketRounds {
     display: grid;
     grid-auto-columns: minmax(155px, 1fr);
@@ -637,6 +772,7 @@
     padding-bottom: 12px;
 }
 
+.overviewRound,
 .bracketRound {
     display: flex;
     min-width: 0;
@@ -645,6 +781,7 @@
     gap: 18px;
 }
 
+.overviewRoundTitle,
 .bracketRoundTitle {
     margin: 0 0 8px;
     color: var(--rust);
@@ -654,14 +791,26 @@
     text-transform: uppercase;
 }
 
+.overviewMatches {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.overviewMatch,
 .bracketPair {
     display: flex;
     flex-direction: column;
     gap: 4px;
 }
 
+.overviewParticipant,
 .bracketEntry {
+    display: flex;
     min-width: 0;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
     padding: 10px 11px;
     border: 1px solid var(--line);
     color: var(--body-ink);
@@ -674,15 +823,24 @@
         opacity 220ms ease;
 }
 
+.overviewWinner,
 .bracketEntry[data-winner="true"] {
     border-color: var(--rust);
     color: var(--ink);
     background: rgba(168, 100, 56, 0.1);
 }
 
+.overviewParticipant[data-eliminated="true"],
 .bracketEntry[data-eliminated="true"] {
     opacity: 0.38;
     text-decoration: line-through;
+}
+
+.winnerIndicator {
+    flex-shrink: 0;
+    color: var(--rust);
+    font-size: 12px;
+    font-weight: 700;
 }
 
 .bracketEntry[data-current="true"] {
@@ -691,48 +849,8 @@
 }
 
 .bracketEntry[data-pending="true"] {
-    color: rgba(96, 75, 73, 0.5);
     border-style: dashed;
-}
-
-/* =========================================
-   DECISION — RANDOM RESOLUTION
-========================================= */
-
-.randomStatus {
-    margin: 25px 0 0;
-    color: var(--body-ink);
-    font-size: 12px;
-    text-align: center;
-}
-
-.randomStatus[data-active="true"] {
-    color: var(--rust);
-}
-
-.randomWinner {
-    animation: winnerReveal 650ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
-}
-
-.randomWinner[data-winner="true"] {
-    border-color: var(--rust);
-    background: rgba(168, 100, 56, 0.12);
-}
-
-@keyframes winnerReveal {
-    0% {
-        opacity: 0.35;
-        transform: scale(0.94);
-    }
-
-    65% {
-        transform: scale(1.025);
-    }
-
-    100% {
-        opacity: 1;
-        transform: scale(1);
-    }
+    color: rgba(96, 75, 73, 0.5);
 }
 
 /* =========================================
@@ -749,16 +867,12 @@
     animation: resultReveal 850ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
 
-.resultEyebrow {
-    margin: 0 0 20px;
-    color: var(--rust);
-    font-size: 11px;
-    font-weight: 600;
-    letter-spacing: 0.2em;
-    text-transform: uppercase;
+.resultContent {
+    max-width: 600px;
+    margin: 0 auto;
 }
 
-.resultHeading {
+.resultTitle {
     margin: 0;
     font-family: var(--font-display), serif;
     font-size: clamp(38px, 6vw, 64px);
@@ -766,22 +880,37 @@
     line-height: 1.1;
 }
 
-.resultWinner {
-    margin: 25px 0;
-    color: var(--rust);
-    font-family: var(--font-display), serif;
-    font-size: clamp(40px, 7vw, 76px);
-    font-weight: 500;
-    line-height: 1.1;
-    overflow-wrap: anywhere;
-}
-
-.resultDescription {
-    max-width: 390px;
-    margin: 0 auto;
+.resultSubtitle {
+    margin: 18px 0 0;
     color: var(--body-ink);
     font-size: 13px;
     line-height: 1.8;
+}
+
+.winnerCard {
+    margin: 32px 0 0;
+    padding: 30px 24px;
+    border: 1px solid var(--line);
+    background: rgba(168, 100, 56, 0.06);
+}
+
+.winnerLabel {
+    display: block;
+    margin-bottom: 14px;
+    color: var(--rust);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.18em;
+}
+
+.winnerName {
+    margin: 0;
+    color: var(--ink);
+    font-family: var(--font-display), serif;
+    font-size: clamp(34px, 6vw, 58px);
+    font-weight: 500;
+    line-height: 1.15;
+    overflow-wrap: anywhere;
 }
 
 .resultActions {
@@ -826,49 +955,7 @@
 }
 
 /* =========================================
-   ANIMATIONS
-========================================= */
-
-/* Shared letter-by-letter title reveal */
-
-.letter {
-    display: inline-block;
-    opacity: 1;
-    transform: translateY(0);
-    filter: none;
-    animation: letterRise 750ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
-}
-
-@keyframes letterRise {
-    from {
-        opacity: 0;
-        filter: blur(10px);
-        transform: translateY(0.55em) rotate(4deg);
-    }
-
-    to {
-        opacity: 1;
-        filter: blur(0);
-        transform: translateY(0) rotate(0);
-    }
-}
-
-/* General entrance animation for non-title content */
-
-@keyframes fadeUp {
-    from {
-        opacity: 0;
-        transform: translateY(18px);
-    }
-
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
-}
-
-/* =========================================
-   RESPONSIVE
+   RESPONSIVE — TABLET
 ========================================= */
 
 @media (max-width: 850px) {
@@ -876,13 +963,13 @@
         padding: 80px 6vw 100px;
     }
 
-    .content {
+    .setupLayout {
         grid-template-columns: 1fr;
         gap: 54px;
     }
 
-    .intro {
-        margin-bottom: 50px;
+    .pageHeader {
+        margin-bottom: 48px;
     }
 
     .bracketHeader {
@@ -901,110 +988,32 @@
     }
 }
 
+/* =========================================
+   RESPONSIVE — MOBILE
+========================================= */
+
 @media (max-width: 650px) {
-    /* Hide the overview by default on mobile.
-       Random mode opts back in below. */
-
-    .bracketOverview {
-        display: none;
-    }
-
-    .randomBracketOverview {
-        display: block;
-        margin-top: 30px;
-        padding: 20px 16px;
-    }
-
-    /* Random mode is an automatic process, not a
-       set of cards for the user to select. */
-
-    .randomMatchupSection {
-        display: none;
-    }
-
-    /* Stack each round vertically for mobile readability. */
-
-    .randomBracketOverview .overviewHeading {
-        align-items: flex-start;
-        flex-direction: column;
-        gap: 6px;
-        margin-bottom: 22px;
-    }
-
-    .randomBracketOverview .bracketRounds {
-        display: flex;
-        flex-direction: column;
-        gap: 26px;
-        overflow: visible;
-        padding-bottom: 0;
-    }
-
-    .randomBracketOverview .bracketRound {
-        gap: 12px;
-    }
-
-    .randomBracketOverview .bracketRoundTitle {
-        margin-bottom: 2px;
-    }
-
-    .randomBracketOverview .bracketRound>.bracketPair {
-        margin-bottom: 2px;
-    }
-
-    .randomBracketOverview .bracketEntry {
-        display: flex;
-        min-height: 40px;
-        align-items: center;
-        padding: 10px 12px;
-        font-size: 12px;
-    }
-
-    .matchupCards {
-        grid-template-columns: 1fr;
-        gap: 10px;
-    }
-
-    .matchupCard {
-        min-height: 135px;
-    }
-
-    .versus {
-        min-height: 22px;
-    }
-
-    .matchupControls {
-        align-items: flex-start;
-    }
-
-    .controlHint {
-        max-width: 130px;
-    }
-
-    .resultSection {
-        padding: 48px 22px;
-    }
-}
-
-@media (max-width: 520px) {
     .page {
         padding: 65px 6vw 80px;
     }
 
-    .heading {
-        font-size: clamp(48px, 13vw, 66px);
+    .pageTitle {
+        font-size: clamp(42px, 11vw, 62px);
     }
 
-    .description {
+    .pageSubtitle {
         font-size: 14px;
     }
 
     .sectionHeading {
         align-items: flex-start;
-        flex-direction: column;
-        gap: 5px;
     }
 
-    .optionForm {
+    .sectionTitle {
+        font-size: 25px;
+    }
+
+    .addOptionForm {
         gap: 7px;
     }
 
@@ -1032,12 +1041,13 @@
         padding: 8px 11px;
     }
 
-    .matchupHeading {
-        font-size: 27px;
+    .matchupCards {
+        grid-template-columns: 1fr;
+        gap: 10px;
     }
 
     .matchupCard {
-        min-height: 120px;
+        min-height: 135px;
         padding: 22px 16px;
     }
 
@@ -1045,12 +1055,54 @@
         font-size: 26px;
     }
 
-    .bracketTitle {
-        font-size: 42px;
+    .matchupVersus {
+        min-height: 22px;
     }
 
-    .progressSection {
-        margin-bottom: 27px;
+    .randomBracketOverview {
+        margin-top: 30px;
+        padding: 20px 16px;
+    }
+
+    .randomBracketOverview .overviewHeading {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 6px;
+        margin-bottom: 22px;
+    }
+
+    .randomBracketOverview .roundsOverview,
+    .randomBracketOverview .bracketRounds {
+        display: flex;
+        flex-direction: column;
+        gap: 26px;
+        overflow: visible;
+        padding-bottom: 0;
+    }
+
+    .randomBracketOverview .overviewRound,
+    .randomBracketOverview .bracketRound {
+        gap: 12px;
+    }
+
+    .randomBracketOverview .overviewRoundTitle,
+    .randomBracketOverview .bracketRoundTitle {
+        margin-bottom: 2px;
+    }
+
+    .randomBracketOverview .overviewParticipant,
+    .randomBracketOverview .bracketEntry {
+        min-height: 40px;
+        padding: 10px 12px;
+        font-size: 12px;
+    }
+
+    .resultSection {
+        padding: 48px 22px;
+    }
+
+    .winnerCard {
+        padding: 24px 16px;
     }
 
     .resultActions {
@@ -1066,6 +1118,11 @@
    ACCESSIBILITY
 ========================================= */
 
+:focus-visible {
+    outline: 2px solid var(--rust);
+    outline-offset: 3px;
+}
+
 @media (prefers-reduced-motion: reduce) {
     .letter {
         animation: none;
@@ -1074,11 +1131,11 @@
         transform: none;
     }
 
-    .content,
+    .pageHeader,
+    .setupLayout,
     .optionItem,
     .matchupSection,
     .bracketOverview,
-    .randomWinner,
     .resultSection {
         animation: none;
     }
