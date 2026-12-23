@@ -1,7 +1,13 @@
+
 import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { discoverNearbyMock, DiscoverProviderErrorMock } = vi.hoisted(() => {
+const {
+  discoverNearbyMock,
+  DiscoverProviderErrorMock,
+  checkRateLimitMock,
+  RateLimitUnavailableErrorMock,
+} = vi.hoisted(() => {
   class MockDiscoverProviderError extends Error {
     constructor(message: string) {
       super(message);
@@ -9,15 +15,29 @@ const { discoverNearbyMock, DiscoverProviderErrorMock } = vi.hoisted(() => {
     }
   }
 
+  class MockRateLimitUnavailableError extends Error {
+    constructor() {
+      super("Rate-limiting storage is unavailable.");
+      this.name = "RateLimitUnavailableError";
+    }
+  }
+
   return {
     discoverNearbyMock: vi.fn(),
     DiscoverProviderErrorMock: MockDiscoverProviderError,
+    checkRateLimitMock: vi.fn(),
+    RateLimitUnavailableErrorMock: MockRateLimitUnavailableError,
   };
 });
 
 vi.mock("@/lib/discover/services/discover.service", () => ({
   discoverNearby: discoverNearbyMock,
   DiscoverProviderError: DiscoverProviderErrorMock,
+}));
+
+vi.mock("@/lib/rate-limit", () => ({
+  checkRateLimit: checkRateLimitMock,
+  RateLimitUnavailableError: RateLimitUnavailableErrorMock,
 }));
 
 import { POST } from "../route";
@@ -46,11 +66,11 @@ const successfulResult = {
         longitude: 103.801,
       },
       distanceMeters: 150,
-      cuisine: "local",
+      cuisine: ["local"],
       address: "Test Address",
       openingHours: null,
       website: null,
-      sources: ["osm"],
+      sources: [{ provider: "osm", id: "node:1" }],
     },
   ],
   providers: {
@@ -62,9 +82,7 @@ const successfulResult = {
 function createRequest(body: unknown): NextRequest {
   return new NextRequest("http://localhost/api/discover", {
     method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
+    headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
   });
 }
@@ -73,6 +91,49 @@ describe("POST /api/discover", () => {
   beforeEach(() => {
     discoverNearbyMock.mockReset();
     discoverNearbyMock.mockResolvedValue(successfulResult);
+
+    checkRateLimitMock.mockReset();
+    checkRateLimitMock.mockResolvedValue({
+      allowed: true,
+      limit: 20,
+      remaining: 19,
+      resetAt: Date.now() + 60_000,
+      retryAfterSeconds: 0,
+    });
+  });
+
+  it("returns 503 when rate-limit storage is unavailable", async () => {
+    checkRateLimitMock.mockRejectedValue(
+      new RateLimitUnavailableErrorMock(),
+    );
+
+    const response = await POST(createRequest(validBody));
+    const body = await response.json();
+
+    expect(response.status).toBe(503);
+    expect(body.success).toBe(false);
+    expect(body.error.code).toBe("RATE_LIMIT_UNAVAILABLE");
+    expect(discoverNearbyMock).not.toHaveBeenCalled();
+  });
+
+  it("returns 429 when the request limit has been reached", async () => {
+    checkRateLimitMock.mockResolvedValue({
+      allowed: false,
+      limit: 20,
+      remaining: 0,
+      resetAt: Date.now() + 30_000,
+      retryAfterSeconds: 30,
+    });
+
+    const response = await POST(createRequest(validBody));
+    const body = await response.json();
+
+    expect(response.status).toBe(429);
+    expect(body.error.code).toBe("RATE_LIMITED");
+    expect(response.headers.get("Retry-After")).toBe("30");
+    expect(response.headers.get("X-RateLimit-Limit")).toBe("20");
+    expect(response.headers.get("X-RateLimit-Remaining")).toBe("0");
+    expect(discoverNearbyMock).not.toHaveBeenCalled();
   });
 
   it("returns 400 for malformed JSON", async () => {
@@ -87,6 +148,7 @@ describe("POST /api/discover", () => {
     expect(response.status).toBe(400);
     expect(body.success).toBe(false);
     expect(body.error.code).toBe("INVALID_REQUEST");
+    expect(response.headers.get("X-RateLimit-Limit")).toBe("20");
     expect(discoverNearbyMock).not.toHaveBeenCalled();
   });
 
@@ -94,10 +156,7 @@ describe("POST /api/discover", () => {
     const response = await POST(
       createRequest({
         ...validBody,
-        location: {
-          latitude: 100,
-          longitude: 103.8,
-        },
+        location: { latitude: 100, longitude: 103.8 },
       }),
     );
 
@@ -110,10 +169,7 @@ describe("POST /api/discover", () => {
 
   it("returns 400 for an invalid radius", async () => {
     const response = await POST(
-      createRequest({
-        ...validBody,
-        radius: 50,
-      }),
+      createRequest({ ...validBody, radius: 50 }),
     );
 
     const body = await response.json();
@@ -127,9 +183,7 @@ describe("POST /api/discover", () => {
     const response = await POST(
       createRequest({
         ...validBody,
-        filters: {
-          categories: ["invalid_category"],
-        },
+        filters: { categories: ["invalid_category"] },
       }),
     );
 
@@ -140,13 +194,15 @@ describe("POST /api/discover", () => {
     expect(discoverNearbyMock).not.toHaveBeenCalled();
   });
 
-  it("returns successful discovery results", async () => {
+  it("returns successful discovery results and rate-limit headers", async () => {
     const response = await POST(createRequest(validBody));
     const body = await response.json();
 
     expect(response.status).toBe(200);
     expect(body.success).toBe(true);
     expect(body.data).toEqual(successfulResult);
+    expect(response.headers.get("X-RateLimit-Limit")).toBe("20");
+    expect(response.headers.get("X-RateLimit-Remaining")).toBe("19");
     expect(discoverNearbyMock).toHaveBeenCalledTimes(1);
   });
 
@@ -170,7 +226,7 @@ describe("POST /api/discover", () => {
 
     const consoleError = vi
       .spyOn(console, "error")
-      .mockImplementation(() => {});
+      .mockImplementation(() => { });
 
     const response = await POST(createRequest(validBody));
     const body = await response.json();
@@ -178,7 +234,6 @@ describe("POST /api/discover", () => {
     expect(response.status).toBe(500);
     expect(body.success).toBe(false);
     expect(body.error.code).toBe("INTERNAL_ERROR");
-
     expect(consoleError).toHaveBeenCalledWith(
       "Unexpected Discover API error:",
       "Unexpected internal failure",

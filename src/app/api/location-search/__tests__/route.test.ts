@@ -1,12 +1,33 @@
+
 import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { oneMapGetMock } = vi.hoisted(() => ({
-  oneMapGetMock: vi.fn(),
-}));
+const {
+  oneMapGetMock,
+  checkRateLimitMock,
+  RateLimitUnavailableErrorMock,
+} = vi.hoisted(() => {
+  class MockRateLimitUnavailableError extends Error {
+    constructor() {
+      super("Rate-limiting storage is unavailable.");
+      this.name = "RateLimitUnavailableError";
+    }
+  }
+
+  return {
+    oneMapGetMock: vi.fn(),
+    checkRateLimitMock: vi.fn(),
+    RateLimitUnavailableErrorMock: MockRateLimitUnavailableError,
+  };
+});
 
 vi.mock("@/lib/discover/providers/onemap-auth", () => ({
   oneMapGet: oneMapGetMock,
+}));
+
+vi.mock("@/lib/rate-limit", () => ({
+  checkRateLimit: checkRateLimitMock,
+  RateLimitUnavailableError: RateLimitUnavailableErrorMock,
 }));
 
 import { GET } from "../route";
@@ -20,15 +41,58 @@ function createRequest(query: string): NextRequest {
 function createOneMapResponse(data: unknown, status = 200): Response {
   return new Response(JSON.stringify(data), {
     status,
-    headers: {
-      "Content-Type": "application/json",
-    },
+    headers: { "Content-Type": "application/json" },
   });
 }
 
 describe("GET /api/location-search", () => {
   beforeEach(() => {
     oneMapGetMock.mockReset();
+
+    checkRateLimitMock.mockReset();
+    checkRateLimitMock.mockResolvedValue({
+      allowed: true,
+      limit: 60,
+      remaining: 59,
+      resetAt: Date.now() + 60_000,
+      retryAfterSeconds: 0,
+    });
+  });
+
+  it("returns 503 when rate-limit storage is unavailable", async () => {
+    checkRateLimitMock.mockRejectedValue(
+      new RateLimitUnavailableErrorMock(),
+    );
+
+    const response = await GET(createRequest("Jurong East"));
+    const body = await response.json();
+
+    expect(response.status).toBe(503);
+    expect(body).toEqual({
+      success: false,
+      error: "Location search is temporarily unavailable.",
+    });
+    expect(oneMapGetMock).not.toHaveBeenCalled();
+  });
+
+  it("returns 429 when the request limit has been reached", async () => {
+    checkRateLimitMock.mockResolvedValue({
+      allowed: false,
+      limit: 60,
+      remaining: 0,
+      resetAt: Date.now() + 25_000,
+      retryAfterSeconds: 25,
+    });
+
+    const response = await GET(createRequest("Jurong East"));
+    const body = await response.json();
+
+    expect(response.status).toBe(429);
+    expect(body.success).toBe(false);
+    expect(response.headers.get("Retry-After")).toBe("25");
+    expect(response.headers.get("X-RateLimit-Limit")).toBe("60");
+    expect(response.headers.get("X-RateLimit-Remaining")).toBe("0");
+    expect(oneMapGetMock).not.toHaveBeenCalled();
   });
 
   it("returns an empty result for queries shorter than two characters", async () => {
@@ -36,11 +100,8 @@ describe("GET /api/location-search", () => {
     const body = await response.json();
 
     expect(response.status).toBe(200);
-    expect(body).toEqual({
-      success: true,
-      results: [],
-    });
-
+    expect(body).toEqual({ success: true, results: [] });
+    expect(response.headers.get("X-RateLimit-Limit")).toBe("60");
     expect(oneMapGetMock).not.toHaveBeenCalled();
   });
 
@@ -74,7 +135,6 @@ describe("GET /api/location-search", () => {
     expect(response.status).toBe(200);
     expect(body.success).toBe(true);
     expect(body.results).toHaveLength(1);
-
     expect(body.results[0]).toEqual({
       id: "1.3331,103.7422",
       label: "Jurong East MRT Station",
@@ -82,7 +142,6 @@ describe("GET /api/location-search", () => {
       latitude: 1.3331,
       longitude: 103.7422,
     });
-
     expect(oneMapGetMock).toHaveBeenCalledTimes(1);
   });
 
@@ -156,16 +215,12 @@ describe("GET /api/location-search", () => {
   it("returns 502 when OneMap responds with an HTTP error", async () => {
     oneMapGetMock.mockResolvedValue(createOneMapResponse({}, 503));
 
-    const consoleError = vi
-      .spyOn(console, "error")
-      .mockImplementation(() => {});
-
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
     const response = await GET(createRequest("Location"));
     const body = await response.json();
 
     expect(response.status).toBe(502);
     expect(body.success).toBe(false);
-
     consoleError.mockRestore();
   });
 
@@ -178,69 +233,49 @@ describe("GET /api/location-search", () => {
       }),
     );
 
-    const consoleError = vi
-      .spyOn(console, "error")
-      .mockImplementation(() => {});
-
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
     const response = await GET(createRequest("Location"));
     const body = await response.json();
 
     expect(response.status).toBe(502);
     expect(body.success).toBe(false);
     expect(body.results).toBeUndefined();
-
     consoleError.mockRestore();
   });
 
   it("returns 502 for an invalid OneMap response structure", async () => {
     oneMapGetMock.mockResolvedValue(
-      createOneMapResponse({
-        unexpected: "response",
-      }),
+      createOneMapResponse({ unexpected: "response" }),
     );
 
-    const consoleError = vi
-      .spyOn(console, "error")
-      .mockImplementation(() => {});
-
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
     const response = await GET(createRequest("Location"));
 
     expect(response.status).toBe(502);
-
     consoleError.mockRestore();
   });
 
   it("returns 502 when OneMap returns a non-array results field", async () => {
     oneMapGetMock.mockResolvedValue(
-      createOneMapResponse({
-        results: "not-an-array",
-      }),
+      createOneMapResponse({ results: "not-an-array" }),
     );
 
-    const consoleError = vi
-      .spyOn(console, "error")
-      .mockImplementation(() => {});
-
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
     const response = await GET(createRequest("Location"));
 
     expect(response.status).toBe(502);
-
     consoleError.mockRestore();
   });
 
   it("returns 502 when the OneMap request throws", async () => {
     oneMapGetMock.mockRejectedValue(new Error("Network failure"));
 
-    const consoleError = vi
-      .spyOn(console, "error")
-      .mockImplementation(() => {});
-
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
     const response = await GET(createRequest("Location"));
     const body = await response.json();
 
     expect(response.status).toBe(502);
     expect(body.success).toBe(false);
-
     consoleError.mockRestore();
   });
 });

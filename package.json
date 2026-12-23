@@ -12,6 +12,7 @@
     "test:watch": "vitest"
   },
   "dependencies": {
+    "@upstash/redis": "^1.41.1",
     "leaflet": "^1.9.4",
     "next": "16.5.1",
     "react": "19.3.1",
