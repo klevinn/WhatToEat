@@ -15,6 +15,7 @@ interface OneMapThemeResponse {
 interface CachedDataset {
   records: OneMapRecord[];
   expiresAt: number;
+  staleUntil: number;
 }
 
 const ONEMAP_THEME_URL =
@@ -22,6 +23,7 @@ const ONEMAP_THEME_URL =
 
 const HAWKER_CENTRE_QUERY = "ssot_hawkercentres";
 const CACHE_DURATION_MS = 24 * 60 * 60 * 1000;
+const STALE_CACHE_DURATION_MS = 24 * 60 * 60 * 1000;
 const MAX_CACHE_ENTRIES = 100;
 
 // Cache and deduplicate requests by geographic bounding box.
@@ -178,6 +180,7 @@ function cacheDataset(
   cachedDatasets.set(extents, {
     records,
     expiresAt: Date.now() + CACHE_DURATION_MS,
+    staleUntil: Date.now() + CACHE_DURATION_MS + STALE_CACHE_DURATION_MS,
   });
 
   while (cachedDatasets.size > MAX_CACHE_ENTRIES) {
@@ -209,17 +212,21 @@ async function getHawkerCentres(
     return cached.records;
   }
 
-  if (cached) {
-    cachedDatasets.delete(extents);
-  }
-
   const pending = pendingRequests.get(extents);
 
   if (pending) {
     return pending;
   }
 
-  const request = fetchHawkerCentres(extents);
+  const request = fetchHawkerCentres(extents).catch((error: unknown) => {
+    if (cached && cached.staleUntil > Date.now()) {
+      cachedDatasets.delete(extents);
+      cachedDatasets.set(extents, cached);
+      return cached.records;
+    }
+
+    throw error;
+  });
 
   pendingRequests.set(extents, request);
 

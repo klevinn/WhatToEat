@@ -6,8 +6,8 @@ export const discoverRequestSchema = z
   .object({
     location: z
       .object({
-        latitude: z.number().min(-90).max(90),
-        longitude: z.number().min(-180).max(180),
+        latitude: z.number().min(1.1).max(1.5),
+        longitude: z.number().min(103.5).max(104.1),
       })
       .strict(),
 
@@ -15,7 +15,11 @@ export const discoverRequestSchema = z
 
     filters: z
       .object({
-        categories: z.array(z.enum(FOOD_CATEGORIES)).min(1).optional(),
+        categories: z
+          .array(z.enum(FOOD_CATEGORIES))
+          .min(1)
+          .max(FOOD_CATEGORIES.length)
+          .optional(),
       })
       .strict()
       .optional(),

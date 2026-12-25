@@ -104,6 +104,19 @@ describe("OneMap authentication", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
+  it("normalizes millisecond expiry timestamps", async () => {
+    fetchMock.mockResolvedValue(
+      createTokenResponse(
+        "millisecond-token",
+        (NOW_SECONDS + 3600) * 1000,
+      ),
+    );
+
+    const { getOneMapToken } = await loadAuthModule();
+
+    await expect(getOneMapToken()).resolves.toBe("millisecond-token");
+  });
+
   it("refreshes a token when it has expired", async () => {
     fetchMock
       .mockResolvedValueOnce(

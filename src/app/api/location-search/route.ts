@@ -78,7 +78,20 @@ function isOneMapSearchResponse(
     }
 
     const response = data as Record<string, unknown>;
-    return Array.isArray(response.results);
+    return (
+        Array.isArray(response.results) &&
+        response.results.every((result) => {
+            if (
+                typeof result !== "object" ||
+                result === null ||
+                Array.isArray(result)
+            ) {
+                return false;
+            }
+
+            return true;
+        })
+    );
 }
 
 export async function GET(request: NextRequest): Promise<Response> {
@@ -201,8 +214,18 @@ export async function GET(request: NextRequest): Promise<Response> {
 
         const results: LocationSuggestion[] = rawData.results
             .map((result) => {
-                const latitude = Number(result.LATITUDE);
-                const longitude = Number(result.LONGITUDE);
+                const latitude =
+                    typeof result.LATITUDE === "string"
+                        ? Number(result.LATITUDE)
+                        : typeof result.LATITUDE === "number"
+                            ? result.LATITUDE
+                            : Number.NaN;
+                const longitude =
+                    typeof result.LONGITUDE === "string"
+                        ? Number(result.LONGITUDE)
+                        : typeof result.LONGITUDE === "number"
+                            ? result.LONGITUDE
+                            : Number.NaN;
 
                 if (
                     !Number.isFinite(latitude) ||
@@ -213,12 +236,25 @@ export async function GET(request: NextRequest): Promise<Response> {
                 }
 
                 const address =
-                    result.ADDRESS?.trim() ||
-                    [result.BLK_NO, result.ROAD_NAME, result.BUILDING]
-                        .filter(Boolean)
+                    (typeof result.ADDRESS === "string"
+                        ? result.ADDRESS.trim()
+                        : "") ||
+                    [
+                        result.BLK_NO,
+                        result.ROAD_NAME,
+                        result.BUILDING,
+                    ]
+                        .filter(
+                            (value): value is string =>
+                                typeof value === "string" && value.trim().length > 0,
+                        )
+                        .map((value) => value.trim())
                         .join(" ");
 
-                const label = result.SEARCHVAL?.trim() || address;
+                const label =
+                    (typeof result.SEARCHVAL === "string"
+                        ? result.SEARCHVAL.trim()
+                        : "") || address;
 
                 if (!label) {
                     return null;

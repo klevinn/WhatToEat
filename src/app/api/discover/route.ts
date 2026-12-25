@@ -24,6 +24,8 @@ const DISCOVER_RATE_LIMIT = {
   windowMs: 60_000,
 } as const;
 
+const MAX_REQUEST_BODY_BYTES = 16 * 1024;
+
 function createErrorResponse(
   code: DiscoverErrorCode,
   message: string,
@@ -85,6 +87,20 @@ export async function POST(request: NextRequest): Promise<Response> {
         ...rateLimitHeaders,
         "Retry-After": String(rateLimit.retryAfterSeconds),
       },
+    );
+  }
+
+  const contentLength = Number(request.headers.get("content-length"));
+
+  if (
+    Number.isFinite(contentLength) &&
+    contentLength > MAX_REQUEST_BODY_BYTES
+  ) {
+    return createErrorResponse(
+      "INVALID_REQUEST",
+      "The search request is too large.",
+      413,
+      rateLimitHeaders,
     );
   }
 

@@ -76,7 +76,11 @@ async function authenticate(): Promise<string> {
   }
 
   const tokenData = data as OneMapTokenResponse;
-  const expiry = Number(tokenData.expiry_timestamp);
+  const rawExpiry = Number(tokenData.expiry_timestamp);
+  const expiry =
+    rawExpiry > 1_000_000_000_000
+      ? rawExpiry / 1000
+      : rawExpiry;
 
   if (
     typeof tokenData.access_token !== "string" ||

@@ -5,6 +5,7 @@ import {
     describe,
     expect,
     it,
+    vi,
 } from "vitest";
 import {
     cleanup,
@@ -38,6 +39,7 @@ describe("Decide page integration", () => {
 
     afterEach(() => {
         cleanup();
+        vi.restoreAllMocks();
     });
 
     it("imports options from sessionStorage and removes the one-time payload", async () => {
@@ -135,5 +137,23 @@ describe("Decide page integration", () => {
         expect(
             screen.getByText("3 options ready to go."),
         ).toBeInTheDocument();
+    });
+
+    it("remains usable when sessionStorage access throws", async () => {
+        vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+            throw new Error("Storage blocked");
+        });
+        vi.spyOn(Storage.prototype, "removeItem").mockImplementation(() => {
+            throw new Error("Storage blocked");
+        });
+
+        render(<DecidePage />);
+
+        expect(
+            await screen.findByText("Start by adding your first option."),
+        ).toBeInTheDocument();
+
+        expect(screen.getByText("Your list is empty. Add a few options to get started."))
+            .toBeInTheDocument();
     });
 });

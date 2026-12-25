@@ -152,6 +152,24 @@ describe("POST /api/discover", () => {
     expect(discoverNearbyMock).not.toHaveBeenCalled();
   });
 
+  it("returns 413 for an oversized request", async () => {
+    const request = new NextRequest("http://localhost/api/discover", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Content-Length": String(16 * 1024 + 1),
+      },
+      body: JSON.stringify(validBody),
+    });
+
+    const response = await POST(request);
+    const body = await response.json();
+
+    expect(response.status).toBe(413);
+    expect(body.error.code).toBe("INVALID_REQUEST");
+    expect(discoverNearbyMock).not.toHaveBeenCalled();
+  });
+
   it("returns 400 for an invalid location", async () => {
     const response = await POST(
       createRequest({

@@ -193,6 +193,20 @@ describe("GET /api/location-search", () => {
     expect(body.results).toEqual([]);
   });
 
+  it("rejects malformed OneMap result entries safely", async () => {
+    oneMapGetMock.mockResolvedValue(
+      createOneMapResponse({
+        results: [null],
+      }),
+    );
+
+    const response = await GET(createRequest("Location"));
+    const body = await response.json();
+
+    expect(response.status).toBe(502);
+    expect(body.success).toBe(false);
+  });
+
   it("limits suggestions to eight results", async () => {
     oneMapGetMock.mockResolvedValue(
       createOneMapResponse({

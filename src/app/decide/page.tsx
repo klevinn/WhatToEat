@@ -128,9 +128,13 @@ export default function DecidePage() {
         } catch {
             // Decide remains usable even if the import cannot be read.
         } finally {
-            window.sessionStorage.removeItem(
-                DECIDE_IMPORT_STORAGE_KEY
-            );
+            try {
+                window.sessionStorage.removeItem(
+                    DECIDE_IMPORT_STORAGE_KEY
+                );
+            } catch {
+                // Storage access can be blocked; imported page state remains usable.
+            }
         }
     }, []);
 

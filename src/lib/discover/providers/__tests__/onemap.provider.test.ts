@@ -99,6 +99,29 @@ describe("OneMapProvider", () => {
     expect(oneMapGetMock).toHaveBeenCalledTimes(1);
   });
 
+  it("returns stale cached records when refresh fails", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-01-01T00:00:00Z"));
+    oneMapGetMock
+      .mockResolvedValueOnce(
+        createResponse([{ NAME: "Stale Hawker Centre" }]),
+      )
+      .mockRejectedValueOnce(new Error("OneMap unavailable"));
+
+    const { OneMapProvider } = await import("../onemap.provider");
+    const provider = new OneMapProvider();
+
+    const firstResults = await provider.searchNearby(searchInput);
+
+    vi.setSystemTime(new Date("2026-01-02T00:00:01Z"));
+
+    await expect(provider.searchNearby(searchInput)).resolves.toEqual(
+      firstResults,
+    );
+
+    vi.useRealTimers();
+  });
+
   it("deduplicates simultaneous requests for the same extents", async () => {
     let resolveRequest!: (response: Response) => void;
 

@@ -12,7 +12,14 @@ The automated test coverage is split into three areas:
 - **Component integration tests:** Use React Testing Library and jsdom to test component behaviour and session-storage interactions.
 - **End-to-end tests:** Use Playwright to exercise application flows in a real browser, including Discover, Decide, shortlist handoffs, and frontend resilience.
 
-The latest local verification reported on 21 December 2026 confirmed that linting, unit tests, Playwright E2E tests, and the production build passed.
+The latest local verification on 26 December 2026 confirmed the following:
+
+- ESLint passed.
+- TypeScript typecheck passed.
+- 198 Vitest tests passed across 16 test files.
+- 54 Playwright Chromium tests passed.
+- `npm run build` completed successfully.
+- `npm audit --omit=dev` reported no known vulnerabilities.
 
 The manual checklist below is separate from these automated results. Its existing **Passed** statuses are retained from previous written records. They are historical manual-test claims, not results produced by the automated suite. No test logs, screenshots, browser versions, or execution dates were supplied for those historical checks.
 

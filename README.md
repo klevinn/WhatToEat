@@ -31,6 +31,7 @@ The Discover page fetches supported categories together and applies category fil
 - **CSS Modules** for page-specific styling and **Tailwind CSS 4** in the global stylesheet
 - **Leaflet** and **React Leaflet** for the Discover map
 - **Zod** for Discover API request validation
+- **Upstash Redis** for API sliding-window rate limiting
 - **Vitest** for unit and component integration testing
 - **React Testing Library** and **jsdom** for component tests
 - **Playwright** for browser-level end-to-end testing
@@ -103,11 +104,15 @@ npm ci
 
 ### Environment variables
 
-Create `.env.local` in the repository root for OneMap-backed Discover features:
+Create `.env.local` in the repository root:
 
 ```dotenv
 ONEMAP_EMAIL=your-onemap-email
 ONEMAP_PASSWORD=your-onemap-password
+
+# One of these Upstash pairs is required by production rate limiting.
+KV_REST_API_URL=your-upstash-rest-url
+KV_REST_API_TOKEN=your-upstash-rest-token
 ```
 
 `OVERPASS_URL` is optional. Set it only if you want to use a different Overpass-compatible endpoint. When unset or empty, the application uses its configured default.
@@ -115,6 +120,8 @@ ONEMAP_PASSWORD=your-onemap-password
 Do not commit credentials or other environment secrets.
 
 Without valid OneMap credentials, typed location suggestions and OneMap-backed hawker-centre results will be unavailable. OpenStreetMap results may still be returned when that provider is available.
+
+The API routes use Upstash Redis for sliding-window rate limiting. The application supports both `KV_REST_API_*` and `UPSTASH_REDIS_REST_*` environment variable names. Redis is optional for local development, but production requests fail closed when Redis configuration or the trusted Vercel client IP is unavailable.
 
 ## Run the application
 
@@ -248,11 +255,12 @@ The workflow uses mocked providers for automated tests, so CI does not require l
 - The shortlist uses browser `sessionStorage`. Decide's options and active decision are kept in page state and reset when the page is reloaded.
 - Map tiles are requested by the browser from OpenStreetMap tile servers. Location and search information is sent to the providers needed for the selected Discover features. See the [Privacy Policy](/privacy).
 - Automated tests cover core logic and selected browser workflows, but they do not establish live provider reliability, accessibility conformance or cross-browser compatibility.
-- Deployment and production behaviour have not yet been verified.
+- Production deployment requires Redis credentials and a trusted Vercel client-IP header for rate limiting to operate.
+- Provider-level caches are in-process. They are reused within a running server instance but are not shared across serverless instances.
+- Live provider availability, OneMap credentials and Upstash Redis behaviour should be checked against the target deployment before relying on them.
 
 ## Further improvements
 
-- Add rate limiting and deployment-specific configuration once a hosting platform is selected.
 - Review accessibility, including screen-reader behaviour and reduced-motion support.
 - Evaluate whether Decide options should persist across page reloads.
 - Add monitoring and repeatable checks for third-party provider availability.
